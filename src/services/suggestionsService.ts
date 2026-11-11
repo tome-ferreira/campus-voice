@@ -1,9 +1,7 @@
-import type { Comment, NewSuggestionInput, Suggestion, SuggestionSort, VoteValue } from '@/types';
+import { countComments } from '@/lib/comments';
+import type { NewSuggestionInput, Suggestion, SuggestionSort, VoteValue } from '@/types';
 import { ServiceError } from './errors';
 import { createId, getDb, persistDb, requireCurrentUser, simulateDelay } from './mockStore';
-
-const countComments = (comments: Comment[] = []): number =>
-  comments.reduce((total, comment) => total + 1 + countComments(comment.replies), 0);
 
 /** Junta à sugestão guardada os dados que dependem do utilizador atual e dos comentários. */
 const toSuggestion = (stored: Suggestion, userId: string): Suggestion => {
