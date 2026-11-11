@@ -1,5 +1,6 @@
 'use client';
 
+import NextLink from 'next/link';
 import { alpha, createTheme } from '@mui/material/styles';
 import { tokens } from './tokens';
 
@@ -39,6 +40,22 @@ export const theme = createTheme({
     button: { fontWeight: 600, textTransform: 'none', fontSize: '1rem' },
   },
   components: {
+    // Botões, cards, bottom nav, etc. com `href` navegam no cliente via next/link
+    MuiButtonBase: {
+      defaultProps: { LinkComponent: NextLink },
+    },
+    MuiLink: {
+      defaultProps: { color: 'secondary', underline: 'always' },
+      styleOverrides: {
+        root: {
+          fontWeight: 600,
+          textDecorationColor: primary[500],
+          textDecorationThickness: 2,
+          textUnderlineOffset: 3,
+          '&:hover': { textDecorationColor: ink[700] },
+        },
+      },
+    },
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {

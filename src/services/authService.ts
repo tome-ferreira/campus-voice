@@ -1,6 +1,6 @@
 import type { ConfirmEmailInput, LoginInput, RegisterInput, User } from '@/types';
 import { ServiceError } from './errors';
-import { createId, getDb, persistDb, session, simulateDelay } from './mockStore';
+import { SESSION_CHANGE_EVENT, createId, getDb, persistDb, session, simulateDelay } from './mockStore';
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
@@ -74,6 +74,16 @@ export const authService = {
   /** Síncrono: usado pelos guards de rota no cliente. */
   isAuthenticated(): boolean {
     return session.getUserId() !== null;
+  },
+
+  /** Subscreve mudanças de sessão (login/logout, também noutros separadores). Devolve a função para cancelar. */
+  onSessionChange(callback: () => void): () => void {
+    window.addEventListener(SESSION_CHANGE_EVENT, callback);
+    window.addEventListener('storage', callback);
+    return () => {
+      window.removeEventListener(SESSION_CHANGE_EVENT, callback);
+      window.removeEventListener('storage', callback);
+    };
   },
 
   /** Email da conta acabada de criar e ainda por confirmar. */

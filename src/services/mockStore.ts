@@ -103,9 +103,14 @@ export const createId = (prefix: string) =>
 
 /* ---------- Sessão ---------- */
 
+export const SESSION_CHANGE_EVENT = 'campusvoice:session-change';
+
 export const session = {
   getUserId: () => safeStorage.get(SESSION_KEY),
-  setUserId: (id: string | null) => safeStorage.set(SESSION_KEY, id),
+  setUserId: (id: string | null) => {
+    safeStorage.set(SESSION_KEY, id);
+    if (isBrowser()) window.dispatchEvent(new Event(SESSION_CHANGE_EVENT));
+  },
   getPendingEmail: () => safeStorage.get(PENDING_EMAIL_KEY),
   setPendingEmail: (email: string | null) => safeStorage.set(PENDING_EMAIL_KEY, email),
 };
