@@ -34,7 +34,7 @@ function SuggestionDetailContent() {
 
   if (suggestion.error instanceof ServiceError && suggestion.error.code === 'NOT_FOUND') notFound();
 
-  /** Comentário otimista: aparece logo e é substituído pelo do servidor (ou removido se falhar). */
+  
   const addComment = async (body: string, parentId?: string) => {
     if (!user.data) return;
     const temp: Comment = {
@@ -112,7 +112,6 @@ function SuggestionDetailContent() {
 }
 
 export default function SuggestionDetailPage() {
-  // `useParams()` só é conhecido em runtime: <Suspense> deixa o resto da rota ser pré-renderizado
   return (
     <Suspense fallback={<CampusVoiceDetailSkeleton />}>
       <SuggestionDetailContent />

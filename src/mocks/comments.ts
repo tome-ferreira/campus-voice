@@ -1,17 +1,24 @@
-import type { Comment } from '@/types';
+import type { CommentRecord } from './records';
 import { daysAgo, hoursAgo, minutesAgo } from './time';
-import { userById } from './users';
 
-const c = (
-  id: string,
-  authorId: string,
-  body: string,
-  createdAt: string,
-  replies: Comment[] = [],
-): Comment => ({ id, author: userById(authorId), body, createdAt, replies });
+interface CommentNode {
+  id: string;
+  authorId: string;
+  body: string;
+  createdAt: string;
+  replies: CommentNode[];
+}
 
-/** Comentários por sugestão (árvores de respostas). */
-export const mockComments: Record<string, Comment[]> = {
+const c = (id: string, authorId: string, body: string, createdAt: string, replies: CommentNode[] = []): CommentNode => ({
+  id,
+  authorId,
+  body,
+  createdAt,
+  replies,
+});
+
+/** Árvores de comentários por sugestão (mais fáceis de ler), convertidas em registos planos com `parentId`. */
+const trees: Record<string, CommentNode[]> = {
   // "Mobiliário de jardim": 21 comentários no total
   s1: [
     c('c1', 'u4', 'Concordo totalmente! No verão é impossível estar lá fora sem ter onde nos sentarmos.', minutesAgo(110), [
@@ -56,6 +63,22 @@ export const mockComments: Record<string, Comment[]> = {
     c('c25', 'u14', 'Nas salas do bloco C há muito poucas, concordo.', hoursAgo(20)),
     c('c26', 'u4', 'Pelo menos uma por mesa resolvia.', hoursAgo(18)),
   ],
+  // "Bebedouros de água filtrada" (já aplicada)
+  s4: [
+    c('c29', 'u9', 'Excelente ideia, uso sempre garrafa reutilizável.', daysAgo(5), [
+      c('c30', 'u7', 'Obrigada pelo apoio! Seria ótimo começar pelo bloco A.', daysAgo(4)),
+    ]),
+  ],
   s5: [c('c27', 'u11', 'Faz muita falta para quem está no pós-laboral.', daysAgo(2))],
   s7: [c('c28', 'u8', 'As filas à hora de almoço são enormes, apoio.', daysAgo(1))],
 };
+
+const flatten = (suggestionId: string, nodes: CommentNode[], parentId: string | null): CommentRecord[] =>
+  nodes.flatMap(({ replies, ...node }) => [
+    { ...node, suggestionId, parentId },
+    ...flatten(suggestionId, replies, node.id),
+  ]);
+
+export const mockComments: CommentRecord[] = Object.entries(trees).flatMap(([suggestionId, nodes]) =>
+  flatten(suggestionId, nodes, null),
+);

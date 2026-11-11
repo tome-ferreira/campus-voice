@@ -1,33 +1,49 @@
 import type { User } from '@/types';
 
-/** Utilizador de demonstração: ana.silva@ipvc.pt / password123 */
-export const DEMO_USER_ID = 'u1';
+const user = (id: string, firstName: string, lastName: string, email: string): User => ({
+  id,
+  firstName,
+  lastName,
+  email,
+  role: 'user',
+  isProtected: false,
+});
 
 export const mockUsers: User[] = [
-  { id: 'u1', firstName: 'Ana', lastName: 'Silva', email: 'ana.silva@ipvc.pt' },
-  { id: 'u2', firstName: 'Rita', lastName: 'Costa', email: 'rita.costa@ipvc.pt' },
-  { id: 'u3', firstName: 'João', lastName: 'Pereira', email: 'joao.pereira@ipvc.pt' },
-  { id: 'u4', firstName: 'Pedro', lastName: 'Martins', email: 'pedro.martins@ipvc.pt' },
-  { id: 'u5', firstName: 'Inês', lastName: 'Fernandes', email: 'ines.fernandes@ipvc.pt' },
-  { id: 'u6', firstName: 'Miguel', lastName: 'Sousa', email: 'miguel.sousa@ipvc.pt' },
-  { id: 'u7', firstName: 'Beatriz', lastName: 'Rodrigues', email: 'beatriz.rodrigues@ipvc.pt' },
-  { id: 'u8', firstName: 'Carlos', lastName: 'Gomes', email: 'carlos.gomes@ipvc.pt' },
-  { id: 'u9', firstName: 'Sofia', lastName: 'Lopes', email: 'sofia.lopes@ipvc.pt' },
-  { id: 'u10', firstName: 'Rui', lastName: 'Almeida', email: 'rui.almeida@ipvc.pt' },
-  { id: 'u11', firstName: 'Diana', lastName: 'Ribeiro', email: 'diana.ribeiro@ipvc.pt' },
-  { id: 'u12', firstName: 'Tiago', lastName: 'Carvalho', email: 'tiago.carvalho@ipvc.pt' },
-  { id: 'u13', firstName: 'Marta', lastName: 'Oliveira', email: 'marta.oliveira@ipvc.pt' },
-  { id: 'u14', firstName: 'Joana', lastName: 'Teixeira', email: 'joana.teixeira@ipvc.pt' },
-  { id: 'u15', firstName: 'Luís', lastName: 'Moreira', email: 'luis.moreira@ipvc.pt' },
+  // Conta de administração criada pelo servidor ao arrancar (seed). É a única protegida.
+  {
+    id: 'a1',
+    firstName: 'Administração',
+    lastName: 'ESTG',
+    email: 'admin@ipvc.pt',
+    role: 'admin',
+    isProtected: true,
+  },
+  { ...user('a2', 'Helena', 'Brito', 'helena.brito@ipvc.pt'), role: 'admin' },
+  user('u1', 'Ana', 'Silva', 'ana.silva@ipvc.pt'),
+  user('u2', 'Rita', 'Costa', 'rita.costa@ipvc.pt'),
+  user('u3', 'João', 'Pereira', 'joao.pereira@ipvc.pt'),
+  user('u4', 'Pedro', 'Martins', 'pedro.martins@ipvc.pt'),
+  user('u5', 'Inês', 'Fernandes', 'ines.fernandes@ipvc.pt'),
+  user('u6', 'Miguel', 'Sousa', 'miguel.sousa@ipvc.pt'),
+  user('u7', 'Beatriz', 'Rodrigues', 'beatriz.rodrigues@ipvc.pt'),
+  user('u8', 'Carlos', 'Gomes', 'carlos.gomes@ipvc.pt'),
+  user('u9', 'Sofia', 'Lopes', 'sofia.lopes@ipvc.pt'),
+  user('u10', 'Rui', 'Almeida', 'rui.almeida@ipvc.pt'),
+  user('u11', 'Diana', 'Ribeiro', 'diana.ribeiro@ipvc.pt'),
+  user('u12', 'Tiago', 'Carvalho', 'tiago.carvalho@ipvc.pt'),
+  user('u13', 'Marta', 'Oliveira', 'marta.oliveira@ipvc.pt'),
+  user('u14', 'Joana', 'Teixeira', 'joana.teixeira@ipvc.pt'),
+  user('u15', 'Luís', 'Moreira', 'luis.moreira@ipvc.pt'),
 ];
 
-/** Credenciais dos utilizadores mock (só existem no protótipo). */
+/**
+ * Credenciais dos utilizadores mock (só existem no protótipo). Todas as contas usam `password123`.
+ * Utilizador de demonstração: ana.silva@ipvc.pt. Administração: admin@ipvc.pt (protegida) e helena.brito@ipvc.pt.
+ */
 export const mockPasswords: Record<string, string> = Object.fromEntries(
-  mockUsers.map((user) => [user.email, 'password123']),
+  mockUsers.map((u) => [u.email, 'password123']),
 );
 
-export const userById = (id: string): User => {
-  const user = mockUsers.find((u) => u.id === id);
-  if (!user) throw new Error(`Mock user ${id} not found`);
-  return user;
-};
+/** `userIds(3, 6)` → `['u3', 'u4', 'u5', 'u6']` */
+export const userIds = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `u${from + i}`);

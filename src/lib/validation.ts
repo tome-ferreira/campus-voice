@@ -6,6 +6,11 @@ export const SUGGESTION_TITLE_MAX = 120;
 export const SUGGESTION_BODY_MAX = 1000;
 export const COMMENT_MAX = 500;
 export const CODE_LENGTH = 6;
+export const POLL_TITLE_MAX = 120;
+export const POLL_DESCRIPTION_MAX = 1000;
+export const POLL_OPTION_MAX = 80;
+export const POLL_OPTIONS_MIN = 2;
+export const POLL_OPTIONS_MAX = 10;
 
 const requiredText = (message: string) => z.string().trim().min(1, { error: message });
 

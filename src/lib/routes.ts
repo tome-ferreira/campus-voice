@@ -1,0 +1,32 @@
+import type { UserRole } from '@/types';
+
+/** Área da app: a do utilizador comum, em `(main)`, ou a de administração, em `(admin)/admin`. */
+export type AppArea = UserRole;
+
+/** URLs de cada área. Os route groups não mudam o URL: a administração vive em `/admin/...`. */
+export const ROUTES = {
+  user: {
+    home: '/',
+    suggestions: '/',
+    suggestion: (id: string) => `/sugestoes/${id}`,
+    newSuggestion: '/sugestoes/nova',
+    polls: '/votacoes',
+    poll: (id: string) => `/votacoes/${id}`,
+    profile: '/perfil',
+    editProfile: '/perfil/editar',
+  },
+  admin: {
+    home: '/admin/sugestoes',
+    suggestions: '/admin/sugestoes',
+    suggestion: (id: string) => `/admin/sugestoes/${id}`,
+    polls: '/admin/votacoes',
+    poll: (id: string) => `/admin/votacoes/${id}`,
+    newPoll: '/admin/votacoes/nova',
+    users: '/admin/utilizadores',
+    profile: '/admin/perfil',
+    editProfile: '/admin/perfil/editar',
+  },
+} as const;
+
+/** Para onde vai cada papel depois do login (e quando abre a área do outro papel). */
+export const homeHrefForRole = (role: UserRole) => ROUTES[role].home;

@@ -1,6 +1,6 @@
-import type { ConfirmEmailInput, LoginInput, RegisterInput, User } from '@/types';
+import type { ConfirmEmailInput, LoginInput, RegisterInput, User, UserRole } from '@/types';
 import { ServiceError } from './errors';
-import { SESSION_CHANGE_EVENT, createId, getDb, persistDb, session, simulateDelay } from './mockStore';
+import { SESSION_CHANGE_EVENT, createId, findCurrentAccount, getDb, persistDb, session, simulateDelay } from './mockStore';
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
@@ -16,7 +16,7 @@ export const authService = {
       throw new ServiceError('EMAIL_NOT_CONFIRMED', 'Tens de confirmar o teu email antes de entrar.');
     }
     session.setUserId(account.user.id);
-    return account.user;
+    return structuredClone(account.user);
   },
 
   /** Cria a conta (por confirmar) e "envia" o código para o email. */
@@ -32,6 +32,8 @@ export const authService = {
       firstName: input.firstName.trim(),
       lastName: input.lastName.trim(),
       email,
+      role: 'user',
+      isProtected: false,
     };
     db.accounts.push({ user, password: input.password, emailConfirmed: false });
     persistDb();
@@ -85,6 +87,14 @@ export const authService = {
   /** Síncrono: usado pelos guards de rota no cliente. */
   isAuthenticated(): boolean {
     return session.getUserId() !== null;
+  },
+
+  /**
+   * Papel do utilizador com sessão iniciada (`null` sem sessão). Síncrono, para os guards de rota.
+   * TODO: com o backend, o papel vem do token/cookie de sessão e os guards passam para o servidor.
+   */
+  getSessionRole(): UserRole | null {
+    return findCurrentAccount()?.user.role ?? null;
   },
 
   /** Subscreve mudanças de sessão (login/logout, também noutros separadores). Devolve a função para cancelar. */

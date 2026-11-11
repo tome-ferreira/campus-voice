@@ -27,7 +27,7 @@ function HomeContent() {
   const sort = parseSortParam(searchParams.get('sort'), SUGGESTION_SORT_OPTIONS);
 
   const user = useAsync(() => userService.getCurrentUser(), 'me');
-  const suggestions = useAsync(() => suggestionsService.list(sort), sort);
+  const suggestions = useAsync(() => suggestionsService.list({ sort }), sort);
   const voting = useSuggestionVoting(suggestions.data, (id, update) =>
     suggestions.setData((list) => updateSuggestionInList(list, id, update)),
   );
@@ -45,7 +45,6 @@ function HomeContent() {
       />
 
       <Stack spacing={3}>
-        {/* só em mobile: em desktop o botão "Nova sugestão" está na navegação lateral */}
         <CampusVoicePrimaryBtn
           href="/sugestoes/nova"
           startIcon={<AddRounded />}

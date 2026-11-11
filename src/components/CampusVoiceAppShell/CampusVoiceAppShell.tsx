@@ -5,10 +5,7 @@ import { CampusVoiceSideNav } from '../CampusVoiceSideNav';
 
 export type CampusVoiceAppShellProps = BoxProps;
 
-/**
- * Estrutura das páginas com navegação.
- * Mobile: conteúdo até 480px + bottom nav fixa. Desktop (`md`+): navegação lateral + conteúdo até 720px.
- */
+
 export function CampusVoiceAppShell({ children, sx, ...rest }: CampusVoiceAppShellProps) {
   return (
     <>
