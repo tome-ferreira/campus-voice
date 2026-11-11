@@ -64,7 +64,7 @@ export function CampusVoiceCommentInput({
   };
 
   return (
-    <Box component="form" onSubmit={handleSubmit} sx={[{ display: 'flex', flexDirection: 'column', gap: 0.5 }, ...(Array.isArray(sx) ? sx : [sx])]} {...rest}>
+    <Box component="form" onSubmit={handleSubmit} sx={[{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 0.5 }, ...(Array.isArray(sx) ? sx : [sx])]} {...rest}>
       <Box component="label" htmlFor={inputId} sx={visuallyHidden}>
         {label}
       </Box>
@@ -113,6 +113,8 @@ export function CampusVoiceCommentInput({
 
 const visuallyHidden = {
   position: 'absolute',
+  top: 0,
+  left: 0,
   width: 1,
   height: 1,
   overflow: 'hidden',
