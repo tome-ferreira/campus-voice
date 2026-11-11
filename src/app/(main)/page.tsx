@@ -13,7 +13,7 @@ import {
   CampusVoiceSuggestionList,
   CampusVoiceToast,
 } from '@/components';
-import { SUGGESTION_SORT_OPTIONS, parseSortParam } from '@/lib/sortParams';
+import { SUGGESTION_SORT_OPTIONS, parseOptionParam } from '@/lib/listParams';
 import { updateSuggestionInList } from '@/lib/suggestionVotes';
 import { useAsync } from '@/lib/useAsync';
 import { useSuggestionVoting } from '@/lib/useSuggestionVoting';
@@ -24,7 +24,7 @@ function HomeContent() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const sort = parseSortParam(searchParams.get('sort'), SUGGESTION_SORT_OPTIONS);
+  const sort = parseOptionParam(searchParams.get('sort'), SUGGESTION_SORT_OPTIONS);
 
   const user = useAsync(() => userService.getCurrentUser(), 'me');
   const suggestions = useAsync(() => suggestionsService.list({ sort }), sort);

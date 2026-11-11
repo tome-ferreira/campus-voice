@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { suggestionsService } from '@/services';
+import { getErrorMessage, suggestionsService } from '@/services';
 import type { Suggestion, VoteValue } from '@/types';
 import { applySuggestionVote } from './suggestionVotes';
 
@@ -33,9 +33,9 @@ export function useSuggestionVoting(suggestions: Suggestion[] | undefined, updat
     try {
       const saved = await suggestionsService.vote(id, value);
       updateSuggestion(id, (s) => ({ ...s, score: saved.score, userVote: saved.userVote }));
-    } catch {
+    } catch (err) {
       updateSuggestion(id, (s) => ({ ...s, score: previous.score, userVote: previous.userVote }));
-      setError('Não foi possível guardar o teu voto. Tenta novamente.');
+      setError(getErrorMessage(err, 'Não foi possível guardar o teu voto. Tenta novamente.'));
     } finally {
       setPending(id, false);
     }
