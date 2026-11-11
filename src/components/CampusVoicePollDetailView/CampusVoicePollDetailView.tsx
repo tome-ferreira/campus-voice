@@ -245,7 +245,7 @@ function PollAdminSection({ poll, setPoll, toast }: PollSectionProps) {
             required
             value={reopenAt}
             onChange={(event) => setReopenAt(event.target.value)}
-            min={new Date()}
+            minDateTime={new Date()}
             errorMessage={reopenAt && !reopenValid ? 'A data tem de ser no futuro.' : undefined}
           />
         </Stack>
