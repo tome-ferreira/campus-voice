@@ -71,7 +71,7 @@ function BrandPanel() {
 
 /**
  * Layout dos ecrãs de autenticação.
- * Mobile: logo, título centrado e conteúdo. Desktop: painel de marca à esquerda e o formulário num cartão à direita.
+ * Mobile: logo, título centrado e conteúdo, com a altura do ecrã. Desktop: painel de marca à esquerda e o formulário num cartão à direita.
  */
 export function CampusVoiceAuthLayout({ title, description, children }: CampusVoiceAuthLayoutProps) {
   return (
@@ -79,13 +79,16 @@ export function CampusVoiceAuthLayout({ title, description, children }: CampusVo
       component="main"
       sx={{
         minHeight: '100dvh',
-        display: { md: 'grid' },
+        // mobile: coluna com a altura do ecrã, para um botão com `mt: 'auto'` poder ficar colado ao fundo
+        display: { xs: 'flex', md: 'grid' },
+        flexDirection: 'column',
         gridTemplateColumns: { md: 'minmax(360px, 5fr) 7fr' },
       }}
     >
       <BrandPanel />
       <Box
         sx={{
+          flexGrow: 1,
           display: 'flex',
           alignItems: { md: 'center' },
           justifyContent: 'center',
