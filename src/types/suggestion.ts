@@ -1,37 +1,44 @@
-import type { User } from './user';
+import type { UserSummary } from './user';
 
 /** Voto do utilizador atual numa sugestão. `null` = sem voto. */
 export type VoteValue = 'up' | 'down' | null;
 
 export type SuggestionSort = 'popular' | 'recent';
 
-/** Uma sugestão aplicada já não aceita votos nem comentários novos. */
 export type SuggestionStatus = 'open' | 'applied';
 
 export type SuggestionStatusFilter = SuggestionStatus | 'all';
 
+/** Sugestão pronta a mostrar, como a API a devolve. */
 export interface Suggestion {
   id: string;
   title: string;
   body: string;
-  author: User;
+  author: UserSummary;
+  status: SuggestionStatus;
+  /** "Aberta" / "Aplicada" */
+  statusLabel: string;
   /** ISO 8601 */
   createdAt: string;
-  status: SuggestionStatus;
-  /** ISO 8601, ou `null` enquanto estiver em aberto. */
+  /** "Há 2 horas" */
+  createdAtLabel: string;
   appliedAt: string | null;
-  /** Derivado dos `SuggestionVote` (+1 / -1). */
+  /** "Aplicada em 10/11/2026" */
+  appliedAtLabel: string | null;
   score: number;
-  /** Derivado dos comentários (inclui respostas). */
-  commentCount: number;
+  scoreLabel: string;
   userVote: VoteValue;
-}
-
-/** Voto de um utilizador numa sugestão (guardado por utilizador, para poder ser apagado em cascata). */
-export interface SuggestionVote {
-  userId: string;
-  suggestionId: string;
-  value: Exclude<VoteValue, null>;
+  commentCount: number;
+  /** "21 comentários" */
+  commentCountLabel: string;
+  canVote: boolean;
+  canComment: boolean;
+  canMarkApplied: boolean;
+  canDelete: boolean;
+  /** Porque não se pode votar (ex.: sugestão aplicada). */
+  votesDisabledReason: string | null;
+  /** Texto do modal de confirmação ao apagar (só administração). */
+  deleteConfirmText: string | null;
 }
 
 export interface ListSuggestionsParams {

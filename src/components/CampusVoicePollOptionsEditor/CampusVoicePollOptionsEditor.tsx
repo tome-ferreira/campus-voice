@@ -3,15 +3,23 @@
 import Box from '@mui/material/Box';
 import FormHelperText from '@mui/material/FormHelperText';
 import Stack, { type StackProps } from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
 import AddRounded from '@mui/icons-material/AddRounded';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import { useFieldArray, useFormState, type Control, type UseFormRegister } from 'react-hook-form';
-import { POLL_OPTIONS_MAX, POLL_OPTIONS_MIN, POLL_OPTION_MAX, type NewPollFormValues } from '@/lib/validation';
 import { CampusVoiceIconBtn } from '../CampusVoiceIconBtn';
 import { CampusVoiceSecondaryBtn } from '../CampusVoiceSecondaryBtn';
 import { CampusVoiceSectionTitle } from '../CampusVoiceSectionTitle';
 import { CampusVoiceTextField } from '../CampusVoiceTextField';
+
+/** Valores do formulário "Nova votação" (as regras são validadas pela API). */
+export interface NewPollFormValues {
+  title: string;
+  description: string;
+  /** "AAAA-MM-DDTHH:mm" (hora local) */
+  openedAt: string;
+  closesAt: string;
+  options: Array<{ label: string }>;
+}
 
 export type CampusVoicePollOptionsEditorProps = Omit<StackProps, 'children'> & {
   /** `control` e `register` do `useForm<NewPollFormValues>` da página. */
@@ -21,15 +29,15 @@ export type CampusVoicePollOptionsEditorProps = Omit<StackProps, 'children'> & {
 };
 
 /**
- * Lista dinâmica das opções de uma votação (campo `options` do formulário): adicionar e remover,
- * entre 2 e 10. As regras (sem vazias nem repetidas) estão no `newPollSchema`.
+ * Lista dinâmica das opções de uma votação (campo `options` do formulário): adicionar e remover.
+ * As regras (quantas, sem vazias nem repetidas) são validadas pela API; os erros aparecem em cada campo.
  */
 export function CampusVoicePollOptionsEditor({ control, register, disabled = false, ...rest }: CampusVoicePollOptionsEditorProps) {
   const { fields, append, remove } = useFieldArray({ control, name: 'options' });
   const { errors } = useFormState({ control, name: 'options' });
   const listError = errors.options?.message ?? errors.options?.root?.message;
-  const canRemove = fields.length > POLL_OPTIONS_MIN && !disabled;
-  const canAdd = fields.length < POLL_OPTIONS_MAX && !disabled;
+  const canRemove = fields.length > 1 && !disabled;
+  const canAdd = !disabled;
 
   return (
     <Stack component="fieldset" spacing={2} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }} {...rest}>
@@ -37,9 +45,6 @@ export function CampusVoicePollOptionsEditor({ control, register, disabled = fal
         <CampusVoiceSectionTitle component="span" sx={{ display: 'block' }}>
           Opções
         </CampusVoiceSectionTitle>
-        <Typography variant="body2" color="text.secondary">
-          Entre {POLL_OPTIONS_MIN} e {POLL_OPTIONS_MAX} opções, sem repetições.
-        </Typography>
       </Box>
 
       {fields.map((field, index) => (
@@ -47,7 +52,6 @@ export function CampusVoicePollOptionsEditor({ control, register, disabled = fal
           <CampusVoiceTextField
             label={`Opção ${index + 1}`}
             disabled={disabled}
-            slotProps={{ htmlInput: { maxLength: POLL_OPTION_MAX } }}
             {...register(`options.${index}.label`)}
             errorMessage={errors.options?.[index]?.label?.message}
           />

@@ -2,10 +2,9 @@
 
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import {
   CampusVoiceDateTimeField,
   CampusVoiceFormAlert,
@@ -14,11 +13,12 @@ import {
   CampusVoicePrimaryBtn,
   CampusVoiceTextArea,
   CampusVoiceTextField,
+  type NewPollFormValues,
 } from '@/components';
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from '@/lib/dateTime';
+import { apiAlert, applyApiFieldErrors, type FormAlertState } from '@/lib/formErrors';
 import { ROUTES } from '@/lib/routes';
-import { POLL_DESCRIPTION_MAX, POLL_TITLE_MAX, newPollSchema, type NewPollFormValues } from '@/lib/validation';
-import { getErrorMessage, pollsService } from '@/services';
+import { pollsService } from '@/services';
 
 /** Abertura: agora. Duas opções vazias para começar. */
 const createDefaultValues = (): NewPollFormValues => ({
@@ -29,46 +29,44 @@ const createDefaultValues = (): NewPollFormValues => ({
   options: [{ label: '' }, { label: '' }],
 });
 
+/** Os erros das opções vêm da API como `options.<i>`; no formulário o campo é `options.<i>.label`. */
+const toFieldName = (key: string) => (/^options\.\d+$/.test(key) ? `${key}.label` : key);
+
 export default function NewPollPage() {
   const router = useRouter();
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formAlert, setFormAlert] = useState<FormAlertState | null>(null);
   const {
     register,
     control,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isSubmitting },
-  } = useForm<NewPollFormValues>({
-    resolver: zodResolver(newPollSchema),
-    defaultValues: createDefaultValues(),
-  });
-  const openedAt = fromDateTimeLocalValue(useWatch({ control, name: 'openedAt' }));
+  } = useForm<NewPollFormValues>({ defaultValues: createDefaultValues() });
 
   // O Next mantém as páginas visitadas escondidas (<Activity>): ao sair, o formulário volta ao início.
   useEffect(
     () => () => {
       reset(createDefaultValues());
-      setFormError(null);
+      setFormAlert(null);
     },
     [reset],
   );
 
   const onSubmit = async (values: NewPollFormValues) => {
-    setFormError(null);
-    const opens = fromDateTimeLocalValue(values.openedAt);
-    const closes = fromDateTimeLocalValue(values.closesAt);
-    if (!opens || !closes) return; // já validado pelo schema
+    setFormAlert(null);
     try {
       const created = await pollsService.create({
         title: values.title,
         description: values.description,
-        openedAt: opens,
-        closesAt: closes,
+        openedAt: fromDateTimeLocalValue(values.openedAt),
+        closesAt: fromDateTimeLocalValue(values.closesAt),
         options: values.options.map((option) => option.label),
       });
       router.replace(ROUTES.admin.poll(created.id));
     } catch (error) {
-      setFormError(getErrorMessage(error, 'Não foi possível criar a votação. Tenta novamente.'));
+      if (applyApiFieldErrors(error, setError, toFieldName)) return;
+      setFormAlert(apiAlert(error, 'Não foi possível criar a votação. Tenta novamente.'));
     }
   };
 
@@ -77,12 +75,11 @@ export default function NewPollPage() {
       <CampusVoicePageHeader backHref={ROUTES.admin.polls} title="Nova votação" />
 
       <Stack component="form" spacing={3} noValidate onSubmit={handleSubmit(onSubmit)} sx={{ maxWidth: { md: 560 } }}>
-        <CampusVoiceFormAlert message={formError} />
+        <CampusVoiceFormAlert message={formAlert?.message} severity={formAlert?.severity} />
 
         <CampusVoiceTextField
           label="Título"
           placeholder="Ex.: Horário da biblioteca"
-          slotProps={{ htmlInput: { maxLength: POLL_TITLE_MAX } }}
           {...register('title')}
           errorMessage={errors.title?.message}
         />
@@ -90,25 +87,14 @@ export default function NewPollPage() {
         <CampusVoiceTextArea
           label="Descrição"
           placeholder="Explica à comunidade o que está a ser decidido..."
-          maxLength={POLL_DESCRIPTION_MAX}
           minRows={4}
           {...register('description')}
           errorMessage={errors.description?.message}
         />
 
         <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
-          <CampusVoiceDateTimeField
-            label="Data de abertura"
-            {...register('openedAt')}
-            errorMessage={errors.openedAt?.message}
-          />
-          <CampusVoiceDateTimeField
-            label="Data de fecho"
-            required
-            minDateTime={openedAt ? new Date(openedAt) : undefined}
-            {...register('closesAt')}
-            errorMessage={errors.closesAt?.message}
-          />
+          <CampusVoiceDateTimeField label="Data de abertura" {...register('openedAt')} errorMessage={errors.openedAt?.message} />
+          <CampusVoiceDateTimeField label="Data de fecho" required {...register('closesAt')} errorMessage={errors.closesAt?.message} />
         </Box>
 
         <CampusVoicePollOptionsEditor control={control} register={register} disabled={isSubmitting} />

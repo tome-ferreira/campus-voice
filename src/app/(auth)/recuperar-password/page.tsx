@@ -2,7 +2,6 @@
 
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import {
@@ -12,64 +11,42 @@ import {
   CampusVoiceTextField,
   CampusVoiceTextLink,
 } from '@/components';
-import { ALLOWED_EMAIL_DOMAIN, passwordResetSchema, type PasswordResetFormValues } from '@/lib/validation';
-import { authService, getErrorMessage } from '@/services';
+import { apiAlert, applyApiFieldErrors, type FormAlertState } from '@/lib/formErrors';
+import { authService } from '@/services';
 
 /** Coluna que ocupa o resto do ecrã em mobile, com o botão (último filho, `mt: 'auto'`) colado ao fundo. */
 const columnSx = { flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 2.5 } as const;
 
-// TODO: falta o passo seguinte (abrir o link ou inserir o código recebido e definir a nova password),
-// que ainda não tem mockup.
+// TODO: a API responde 501 (recuperação ainda não implementada). Falta também o passo seguinte
+// (abrir o link ou inserir o código recebido e definir a nova password), que ainda não tem mockup.
 export default function PasswordResetPage() {
-  const [sent, setSent] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formAlert, setFormAlert] = useState<FormAlertState | null>(null);
   const {
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isSubmitting },
-  } = useForm<PasswordResetFormValues>({
-    resolver: zodResolver(passwordResetSchema),
-    defaultValues: { email: '' },
-  });
+  } = useForm<{ email: string }>({ defaultValues: { email: '' } });
 
-  // O Next mantém as páginas visitadas escondidas (<Activity>) com o estado preservado:
-  // ao sair, a página volta ao início para o próximo pedido.
+  // O Next mantém as páginas visitadas escondidas (<Activity>): ao sair, a página volta ao início.
   useEffect(
     () => () => {
       reset();
-      setSent(false);
-      setFormError(null);
+      setFormAlert(null);
     },
     [reset],
   );
 
-  const onSubmit = async ({ email }: PasswordResetFormValues) => {
-    setFormError(null);
+  const onSubmit = async ({ email }: { email: string }) => {
+    setFormAlert(null);
     try {
       await authService.requestPasswordReset(email);
-      setSent(true);
     } catch (error) {
-      setFormError(getErrorMessage(error));
+      if (applyApiFieldErrors(error, setError)) return;
+      setFormAlert(apiAlert(error, 'Não foi possível enviar o pedido. Tenta novamente.'));
     }
   };
-
-  if (sent) {
-    return (
-      <CampusVoiceAuthLayout title="Redefinir password">
-        <Box sx={columnSx}>
-          {/* por segurança, a mensagem é a mesma quer o email exista quer não */}
-          <CampusVoiceFormAlert
-            severity="success"
-            message="Se existir uma conta com este email, enviámos instruções para redefinires a password."
-          />
-          <CampusVoicePrimaryBtn href="/login" fullWidth sx={{ mt: 'auto' }}>
-            Voltar ao login
-          </CampusVoicePrimaryBtn>
-        </Box>
-      </CampusVoiceAuthLayout>
-    );
-  }
 
   return (
     <CampusVoiceAuthLayout
@@ -77,14 +54,14 @@ export default function PasswordResetPage() {
       description="Indica o email da tua conta e enviamos-te instruções para definires uma nova password."
     >
       <Box component="form" noValidate onSubmit={handleSubmit(onSubmit)} sx={columnSx}>
-        <CampusVoiceFormAlert message={formError} />
+        <CampusVoiceFormAlert message={formAlert?.message} severity={formAlert?.severity} />
 
         <CampusVoiceTextField
           label="Email"
           type="email"
           autoComplete="email"
           inputMode="email"
-          helperText={`Apenas emails com domínio ${ALLOWED_EMAIL_DOMAIN} são permitidos`}
+          helperText="Usa o teu email institucional"
           {...register('email')}
           errorMessage={errors.email?.message}
         />

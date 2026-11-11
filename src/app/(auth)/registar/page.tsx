@@ -2,8 +2,6 @@
 
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import {
@@ -14,40 +12,36 @@ import {
   CampusVoiceTextField,
   CampusVoiceTextLink,
 } from '@/components';
-import { ALLOWED_EMAIL_DOMAIN, registerSchema, type RegisterFormValues } from '@/lib/validation';
-import { ServiceError, authService, getErrorMessage } from '@/services';
+import { apiAlert, applyApiFieldErrors, type FormAlertState } from '@/lib/formErrors';
+import { authService } from '@/services';
+import type { RegisterInput } from '@/types';
 
+// TODO: a API responde 501 (registo ainda não implementado). Quando existir, seguir para /confirmar-email.
 export default function RegisterPage() {
-  const router = useRouter();
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formAlert, setFormAlert] = useState<FormAlertState | null>(null);
   const {
     register,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<RegisterFormValues>({
-    resolver: zodResolver(registerSchema),
+  } = useForm<RegisterInput>({
     defaultValues: { firstName: '', lastName: '', email: '', password: '', confirmPassword: '' },
   });
 
-  const onSubmit = async ({ firstName, lastName, email, password }: RegisterFormValues) => {
-    setFormError(null);
+  const onSubmit = async (values: RegisterInput) => {
+    setFormAlert(null);
     try {
-      await authService.register({ firstName, lastName, email, password });
-      router.push('/confirmar-email');
+      await authService.register(values);
     } catch (error) {
-      if (error instanceof ServiceError && error.code === 'EMAIL_TAKEN') {
-        setError('email', { message: error.message }, { shouldFocus: true });
-        return;
-      }
-      setFormError(getErrorMessage(error));
+      if (applyApiFieldErrors(error, setError)) return;
+      setFormAlert(apiAlert(error, 'Não foi possível criar a conta. Tenta novamente.'));
     }
   };
 
   return (
     <CampusVoiceAuthLayout title="Criar conta">
       <Stack component="form" spacing={2.5} noValidate onSubmit={handleSubmit(onSubmit)}>
-        <CampusVoiceFormAlert message={formError} />
+        <CampusVoiceFormAlert message={formAlert?.message} severity={formAlert?.severity} />
 
         <CampusVoiceTextField label="Nome" autoComplete="given-name" {...register('firstName')} errorMessage={errors.firstName?.message} />
         <CampusVoiceTextField label="Apelido" autoComplete="family-name" {...register('lastName')} errorMessage={errors.lastName?.message} />
@@ -56,7 +50,7 @@ export default function RegisterPage() {
           type="email"
           autoComplete="email"
           inputMode="email"
-          helperText={`Apenas emails com domínio ${ALLOWED_EMAIL_DOMAIN} são permitidos`}
+          helperText="Usa o teu email institucional"
           {...register('email')}
           errorMessage={errors.email?.message}
         />

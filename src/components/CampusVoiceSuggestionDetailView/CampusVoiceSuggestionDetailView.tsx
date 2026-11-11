@@ -8,21 +8,13 @@ import CheckRounded from '@mui/icons-material/CheckRounded';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
 import { notFound, useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
-import {
-  addCommentToTree,
-  countComments,
-  findCommentInTree,
-  removeCommentFromTree,
-  replaceCommentInTree,
-} from '@/lib/comments';
 import { ROUTES, SUGGESTION_DELETED_PARAM, type AppArea } from '@/lib/routes';
 import { useAsync } from '@/lib/useAsync';
 import { useSuggestionVoting } from '@/lib/useSuggestionVoting';
 import { useToast } from '@/lib/useToast';
-import { ServiceError, commentsService, getErrorMessage, suggestionsService, userService } from '@/services';
+import { commentsService, getErrorMessage, isNotFound, suggestionsService } from '@/services';
 import type { Comment, Suggestion } from '@/types';
-import { commentCountLabel } from '../CampusVoiceCommentCount';
-import { APPLIED_COMMENTS_NOTICE, CampusVoiceCommentThread } from '../CampusVoiceCommentThread';
+import { CampusVoiceCommentThread } from '../CampusVoiceCommentThread';
 import { CampusVoiceDangerBtn } from '../CampusVoiceDangerBtn';
 import { CampusVoiceDetailSkeleton } from '../CampusVoiceDetailSkeleton';
 import { CampusVoiceErrorState } from '../CampusVoiceErrorState';
@@ -33,116 +25,99 @@ import { CampusVoiceScore } from '../CampusVoiceScore';
 import { CampusVoiceSuccessBadge } from '../CampusVoiceSuccessBadge';
 import { CampusVoiceToast } from '../CampusVoiceToast';
 import { CampusVoiceUserMeta } from '../CampusVoiceUserMeta';
-import { APPLIED_VOTES_REASON, CampusVoiceVotesSection } from '../CampusVoiceVotesSection';
+import { CampusVoiceVotesSection } from '../CampusVoiceVotesSection';
 
 export interface CampusVoiceSuggestionDetailViewProps {
   /**
-   * `user`: vota e comenta (se não estiver aplicada).
-   * `admin`: só vê a pontuação, não comenta, apaga comentários, marca como aplicada e apaga a sugestão.
+   * `user`: secção de votos interativa. `admin`: só a pontuação.
+   * As ações disponíveis (votar, comentar, aplicar, apagar) vêm das flags `can*` da API.
    */
   mode: AppArea;
 }
 
 type PendingConfirm = { kind: 'apply' } | { kind: 'deleteSuggestion' } | { kind: 'deleteComment'; comment: Comment };
 
-const repliesNotice = (replies: number) =>
-  replies === 0
-    ? 'Esta ação não pode ser desfeita.'
-    : `${replies === 1 ? 'Vai ser apagada também a resposta' : `Vão ser apagadas também as ${replies} respostas`} a este comentário. Esta ação não pode ser desfeita.`;
-
-const suggestionDeleteNotice = (comments: number) =>
-  `${comments === 0 ? 'Vão ser apagados também' : `Vão ser apagados também ${comments === 1 ? 'o' : 'os'} ${commentCountLabel(comments)} e`} todos os votos desta sugestão. Esta ação não pode ser desfeita.`;
-
 /** Detalhe de uma sugestão, partilhado por `/sugestoes/[id]` e `/admin/sugestoes/[id]`. Renderizar dentro de `<Suspense>`. */
 export function CampusVoiceSuggestionDetailView({ mode }: CampusVoiceSuggestionDetailViewProps) {
-  const isAdmin = mode === 'admin';
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const toast = useToast();
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
-  const [deletingSuggestion, setDeletingSuggestion] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const suggestion = useAsync(() => suggestionsService.getById(id), id);
-  const comments = useAsync(() => commentsService.listBySuggestion(id), id);
-  const user = useAsync(() => userService.getCurrentUser(), 'me');
-  const voting = useSuggestionVoting(suggestion.data ? [suggestion.data] : undefined, (_, update) =>
-    suggestion.setData(update),
-  );
+  const thread = useAsync(() => commentsService.listBySuggestion(id), id);
+  const voting = useSuggestionVoting((saved) => suggestion.setData(() => saved));
 
-  if (suggestion.error instanceof ServiceError && suggestion.error.code === 'NOT_FOUND') notFound();
+  if (isNotFound(suggestion.error)) notFound();
 
   const data = suggestion.data;
   const applied = data?.status === 'applied';
-  const commentCount = comments.data ? countComments(comments.data) : (data?.commentCount ?? 0);
+
+  /** Depois de comentar, comentar outra coisa ou apagar, a secção e a sugestão vêm atualizadas da API. */
+  const refreshSuggestion = () => suggestionsService.getById(id).then((s) => suggestion.setData(() => s), () => undefined);
 
   const addComment = async (body: string, parentId?: string) => {
-    if (!user.data) return;
-    const temp: Comment = {
-      id: `temp-${crypto.randomUUID()}`,
-      author: user.data,
-      body,
-      createdAt: new Date().toISOString(),
-      replies: [],
-    };
-    comments.setData((tree) => addCommentToTree(tree, temp, parentId));
     try {
-      const saved = await commentsService.create(id, body, parentId);
-      comments.setData((tree) => replaceCommentInTree(tree, temp.id, saved));
+      const updated = await commentsService.create(id, body, parentId);
+      thread.setData(() => updated);
+      void refreshSuggestion();
     } catch (error) {
-      comments.setData((tree) => removeCommentFromTree(tree, temp.id));
       toast.error(getErrorMessage(error, 'Não foi possível publicar o comentário. Tenta novamente.'));
       throw error; // mantém o texto no campo
     }
   };
 
-  /** Apaga já o comentário (e as respostas) do ecrã; repõe a árvore se o service falhar. */
   const deleteComment = async (comment: Comment) => {
-    setConfirm(null);
-    const previous = comments.data;
-    comments.setData((tree) => removeCommentFromTree(tree, comment.id));
+    setBusy(true);
     try {
-      await commentsService.delete(comment.id);
+      const updated = await commentsService.delete(comment.id);
+      thread.setData(() => updated);
+      void refreshSuggestion();
       toast.success('Comentário apagado.');
     } catch (error) {
-      if (previous) comments.setData(() => previous);
       toast.error(getErrorMessage(error, 'Não foi possível apagar o comentário. Tenta novamente.'));
+    } finally {
+      setBusy(false);
+      setConfirm(null);
     }
   };
 
   const markApplied = async (current: Suggestion) => {
-    setConfirm(null);
-    suggestion.setData((s) => ({ ...s, status: 'applied', appliedAt: new Date().toISOString() }));
+    setBusy(true);
     try {
       const saved = await suggestionsService.markApplied(current.id);
       suggestion.setData(() => saved);
+      thread.reload();
       toast.success('Sugestão marcada como aplicada.');
     } catch (error) {
-      suggestion.setData(() => current);
       toast.error(getErrorMessage(error, 'Não foi possível marcar a sugestão como aplicada. Tenta novamente.'));
+    } finally {
+      setBusy(false);
+      setConfirm(null);
     }
   };
 
-  /** Sai da página, por isso espera pela confirmação do service (com o modal em carregamento). */
+  /** Sai da página, por isso espera pela API com o modal em carregamento. */
   const deleteSuggestion = async (current: Suggestion) => {
-    setDeletingSuggestion(true);
+    setBusy(true);
     try {
       await suggestionsService.delete(current.id);
       router.replace(`${ROUTES.admin.suggestions}?${SUGGESTION_DELETED_PARAM}=1`);
     } catch (error) {
-      setDeletingSuggestion(false);
+      setBusy(false);
       setConfirm(null);
       toast.error(getErrorMessage(error, 'Não foi possível apagar a sugestão. Tenta novamente.'));
     }
   };
 
-  const requestCommentDelete = (commentId: string) => {
-    const comment = comments.data && findCommentInTree(comments.data, commentId);
-    if (comment) setConfirm({ kind: 'deleteComment', comment });
-  };
-
   return (
     <>
-      <CampusVoicePageHeader showBack title={data?.title} actions={applied && <CampusVoiceSuccessBadge />} />
+      <CampusVoicePageHeader
+        showBack
+        title={data?.title}
+        actions={applied && <CampusVoiceSuccessBadge label={data.statusLabel} />}
+      />
 
       {suggestion.loading && <CampusVoiceDetailSkeleton />}
 
@@ -153,25 +128,21 @@ export function CampusVoiceSuggestionDetailView({ mode }: CampusVoiceSuggestionD
       {data && (
         <Stack spacing={3}>
           <Stack spacing={2}>
-            <CampusVoiceUserMeta
-              name={`${data.author.firstName} ${data.author.lastName}`}
-              createdAt={data.createdAt}
-              avatarUrl={data.author.avatarUrl}
-            />
+            <CampusVoiceUserMeta name={data.author.name} createdAt={data.createdAt} createdAtLabel={data.createdAtLabel} />
             <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
               {data.body}
             </Typography>
             <Box>
-              {isAdmin ? (
-                <CampusVoiceScore score={data.score} orientation="horizontal" sx={{ justifyContent: 'flex-start' }} />
+              {mode === 'admin' ? (
+                <CampusVoiceScore scoreLabel={data.scoreLabel} orientation="horizontal" sx={{ justifyContent: 'flex-start' }} />
               ) : (
                 <CampusVoiceVotesSection
                   orientation="horizontal"
-                  score={data.score}
+                  scoreLabel={data.scoreLabel}
                   userVote={data.userVote}
                   onVote={(value) => voting.vote(data.id, value)}
-                  disabled={applied || voting.pendingIds.has(data.id)}
-                  disabledReason={applied ? APPLIED_VOTES_REASON : undefined}
+                  disabled={!data.canVote || voting.pendingIds.has(data.id)}
+                  disabledReason={data.votesDisabledReason}
                   sx={{ ml: -1, alignSelf: 'flex-start', display: 'inline-flex' }}
                 />
               )}
@@ -183,34 +154,35 @@ export function CampusVoiceSuggestionDetailView({ mode }: CampusVoiceSuggestionD
           <CampusVoiceCommentThread
             id="comentarios"
             sx={{ scrollMarginTop: 16 }}
-            comments={comments.data}
-            count={commentCount}
-            loading={comments.loading}
-            error={comments.error !== undefined}
-            onRetry={comments.reload}
+            title={thread.data?.commentCountLabel ?? data.commentCountLabel}
+            comments={thread.data?.comments}
+            loading={thread.loading}
+            error={thread.error !== undefined}
+            onRetry={thread.reload}
             onAddComment={addComment}
-            canComment={!isAdmin && !applied}
-            closedNotice={!isAdmin && applied ? APPLIED_COMMENTS_NOTICE : undefined}
-            canDelete={isAdmin}
-            onDeleteComment={isAdmin ? requestCommentDelete : undefined}
+            canComment={thread.data?.canComment}
+            closedNotice={thread.data?.closedNotice}
+            onDeleteComment={(comment) => setConfirm({ kind: 'deleteComment', comment })}
           />
 
-          {isAdmin && (
+          {(data.canMarkApplied || data.canDelete) && (
             <>
               <Divider />
               <Stack component="section" aria-label="Ações de administração" direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-                {!applied && (
+                {data.canMarkApplied && (
                   <CampusVoicePrimaryBtn startIcon={<CheckRounded />} onClick={() => setConfirm({ kind: 'apply' })}>
                     Marcar como aplicada
                   </CampusVoicePrimaryBtn>
                 )}
-                <CampusVoiceDangerBtn
-                  size="large"
-                  startIcon={<DeleteOutlineRounded />}
-                  onClick={() => setConfirm({ kind: 'deleteSuggestion' })}
-                >
-                  Apagar sugestão
-                </CampusVoiceDangerBtn>
+                {data.canDelete && (
+                  <CampusVoiceDangerBtn
+                    size="large"
+                    startIcon={<DeleteOutlineRounded />}
+                    onClick={() => setConfirm({ kind: 'deleteSuggestion' })}
+                  >
+                    Apagar sugestão
+                  </CampusVoiceDangerBtn>
+                )}
               </Stack>
             </>
           )}
@@ -223,6 +195,7 @@ export function CampusVoiceSuggestionDetailView({ mode }: CampusVoiceSuggestionD
             open={confirm?.kind === 'apply'}
             title="Marcar sugestão como aplicada?"
             confirmLabel="Marcar como aplicada"
+            loading={busy}
             onConfirm={() => markApplied(data)}
             onClose={() => setConfirm(null)}
           >
@@ -235,11 +208,11 @@ export function CampusVoiceSuggestionDetailView({ mode }: CampusVoiceSuggestionD
             variant="danger"
             title="Apagar sugestão?"
             confirmLabel="Apagar sugestão"
-            loading={deletingSuggestion}
+            loading={busy}
             onConfirm={() => deleteSuggestion(data)}
             onClose={() => setConfirm(null)}
           >
-            {suggestionDeleteNotice(commentCount)}
+            {data.deleteConfirmText}
           </CampusVoiceModal>
         </>
       )}
@@ -249,10 +222,11 @@ export function CampusVoiceSuggestionDetailView({ mode }: CampusVoiceSuggestionD
         variant="danger"
         title="Apagar comentário?"
         confirmLabel="Apagar comentário"
+        loading={busy}
         onConfirm={() => confirm?.kind === 'deleteComment' && deleteComment(confirm.comment)}
         onClose={() => setConfirm(null)}
       >
-        {confirm?.kind === 'deleteComment' ? repliesNotice(countComments(confirm.comment.replies)) : ''}
+        {confirm?.kind === 'deleteComment' ? confirm.comment.deleteConfirmText : ''}
       </CampusVoiceModal>
 
       <CampusVoiceToast

@@ -7,9 +7,8 @@ import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ROUTES, type AppArea } from '@/lib/routes';
-import { updateSuggestionInList } from '@/lib/suggestionVotes';
 import { useAsync } from '@/lib/useAsync';
-import { useSuggestionVoting } from '@/lib/useSuggestionVoting';
+import { replaceInList, useSuggestionVoting } from '@/lib/useSuggestionVoting';
 import { authService, userService } from '@/services';
 import { CampusVoiceErrorState } from '../CampusVoiceErrorState';
 import { CampusVoicePageHeader } from '../CampusVoicePageHeader';
@@ -76,11 +75,11 @@ export function CampusVoiceProfileView({ mode, showMySuggestions = mode === 'use
           {user.error !== undefined && <CampusVoiceErrorState title="Não foi possível carregar o perfil" onRetry={user.reload} />}
           {user.data && (
             <CampusVoiceProfileHeader
-              name={`${user.data.firstName} ${user.data.lastName}`}
+              name={user.data.name}
               email={user.data.email}
               avatarUrl={user.data.avatarUrl}
               editHref={routes.editProfile}
-              badge={user.data.role === 'admin' ? <CampusVoiceRoleChip role="admin" /> : undefined}
+              badge={user.data.role === 'admin' ? <CampusVoiceRoleChip role={user.data.role} label={user.data.roleLabel} /> : undefined}
             />
           )}
         </Box>
@@ -111,12 +110,10 @@ export function CampusVoiceProfileView({ mode, showMySuggestions = mode === 'use
   );
 }
 
-/** "Minhas sugestões" (só utilizadores comuns), com votos otimistas. */
+/** "Minhas sugestões" (só utilizadores comuns), com votos. */
 function MySuggestionsSection() {
   const mySuggestions = useAsync(() => userService.getMySuggestions(), 'mine');
-  const voting = useSuggestionVoting(mySuggestions.data, (id, update) =>
-    mySuggestions.setData((list) => updateSuggestionInList(list, id, update)),
-  );
+  const voting = useSuggestionVoting((saved) => mySuggestions.setData((list) => replaceInList(list, saved)));
 
   return (
     <Stack spacing={2} component="section" aria-labelledby="minhas-sugestoes" sx={{ gridArea: 'list' }}>

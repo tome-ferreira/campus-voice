@@ -4,38 +4,42 @@ import {
   aboveCardOverlay,
   type CampusVoiceSuggestionCardBaseProps,
 } from '../CampusVoiceSuggestionCardBase';
-import { APPLIED_VOTES_REASON, CampusVoiceVotesSection } from '../CampusVoiceVotesSection';
+import { CampusVoiceVotesSection } from '../CampusVoiceVotesSection';
 
 export type CampusVoiceSuggestionCardProps = Omit<CampusVoiceSuggestionCardBaseProps, 'votes' | 'id'> & {
   id: string;
-  score: number;
+  scoreLabel: string;
   userVote: VoteValue;
   onVote: (id: string, value: VoteValue) => void;
-  voteDisabled?: boolean;
+  /** Flag `canVote` da API. */
+  canVote: boolean;
+  /** Porque não se pode votar (vem da API). */
+  votesDisabledReason?: string | null;
+  /** Há um voto a ser guardado. */
+  pending?: boolean;
 };
 
-/** Card de sugestão do utilizador: votos interativos (desativados se a sugestão estiver aplicada). */
+/** Card de sugestão do utilizador: votos interativos quando a API o permite. */
 export function CampusVoiceSuggestionCard({
   id,
-  score,
+  scoreLabel,
   userVote,
   onVote,
-  voteDisabled = false,
-  status,
+  canVote,
+  votesDisabledReason,
+  pending = false,
   ...rest
 }: CampusVoiceSuggestionCardProps) {
-  const applied = status === 'applied';
   return (
     <CampusVoiceSuggestionCardBase
-      status={status}
       votes={
         <CampusVoiceVotesSection
-          score={score}
+          scoreLabel={scoreLabel}
           userVote={userVote}
           onVote={(value) => onVote(id, value)}
           size="small"
-          disabled={voteDisabled || applied}
-          disabledReason={applied ? APPLIED_VOTES_REASON : undefined}
+          disabled={!canVote || pending}
+          disabledReason={votesDisabledReason}
           sx={aboveCardOverlay}
         />
       }

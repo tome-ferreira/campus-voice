@@ -65,12 +65,14 @@ export function CampusVoiceSuggestionList({
       {suggestions.map((s) => {
         const common = {
           title: s.title,
-          authorName: `${s.author.firstName} ${s.author.lastName}`,
+          authorName: s.author.name,
           createdAt: s.createdAt,
+          createdAtLabel: s.createdAtLabel,
           preview: s.body,
           commentCount: s.commentCount,
-          status: s.status,
-          score: s.score,
+          commentCountLabel: s.commentCountLabel,
+          appliedBadge: s.status === 'applied' ? s.statusLabel : null,
+          scoreLabel: s.scoreLabel,
           href: ROUTES[variant].suggestion(s.id),
         };
         return (
@@ -83,7 +85,9 @@ export function CampusVoiceSuggestionList({
                 id={s.id}
                 userVote={s.userVote}
                 onVote={(id, value) => onVote?.(id, value)}
-                voteDisabled={!onVote || pendingVoteIds?.has(s.id)}
+                canVote={s.canVote && Boolean(onVote)}
+                votesDisabledReason={s.votesDisabledReason}
+                pending={pendingVoteIds?.has(s.id)}
               />
             )}
           </li>

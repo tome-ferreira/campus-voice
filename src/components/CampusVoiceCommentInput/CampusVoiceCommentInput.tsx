@@ -6,7 +6,6 @@ import InputAdornment from '@mui/material/InputAdornment';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import ArrowUpwardRounded from '@mui/icons-material/ArrowUpwardRounded';
 import { useId, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { COMMENT_MAX } from '@/lib/validation';
 import { CampusVoiceIconBtn } from '../CampusVoiceIconBtn';
 import { CampusVoiceTextLink } from '../CampusVoiceTextLink';
 
@@ -83,7 +82,6 @@ export function CampusVoiceCommentInput({
         color="secondary"
         fullWidth
         sx={{ pr: 0.5, py: 0.5, borderRadius: '24px' }}
-        slotProps={{ input: { maxLength: COMMENT_MAX } }}
         endAdornment={
           <InputAdornment position="end" sx={{ alignSelf: 'flex-end', height: 'auto', maxHeight: 'none' }}>
             <CampusVoiceIconBtn

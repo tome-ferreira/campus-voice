@@ -3,17 +3,16 @@
 import Box from '@mui/material/Box';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ROUTES, type AppArea } from '@/lib/routes';
 import { useAsync } from '@/lib/useAsync';
 import { useLeaveConfirmation } from '@/lib/useLeaveConfirmation';
-import { editAccountSchema, hasPasswordChange, type EditAccountFormValues } from '@/lib/validation';
-import { InvalidCurrentPasswordError, getErrorMessage, userService } from '@/services';
+import { apiAlert, applyApiFieldErrors, type FormAlertState } from '@/lib/formErrors';
+import { userService } from '@/services';
 import { LAYOUT } from '@/theme/layout';
-import type { User } from '@/types';
+import type { CurrentUser } from '@/types';
 import { CampusVoiceErrorState } from '../CampusVoiceErrorState';
 import { CampusVoiceFormAlert } from '../CampusVoiceFormAlert';
 import { CampusVoiceModal } from '../CampusVoiceModal';
@@ -30,9 +29,15 @@ export interface CampusVoiceEditAccountViewProps {
   mode: AppArea;
 }
 
-const PASSWORD_FIELDS = ['currentPassword', 'newPassword', 'confirmNewPassword'] as const;
+interface EditAccountFormValues {
+  firstName: string;
+  lastName: string;
+  currentPassword: string;
+  newPassword: string;
+  confirmNewPassword: string;
+}
 
-const toFormValues = (user: User): EditAccountFormValues => ({
+const toFormValues = (user: CurrentUser): EditAccountFormValues => ({
   firstName: user.firstName,
   lastName: user.lastName,
   currentPassword: '',
@@ -78,26 +83,22 @@ function EditAccountSkeleton() {
 }
 
 interface EditAccountFormProps {
-  user: User;
+  user: CurrentUser;
   /** Para onde voltar. Ao guardar acrescenta-se `?saved=1`, que mostra "Alterações guardadas" no perfil. */
   profileHref: string;
-  onSaved: (user: User) => void;
+  onSaved: (user: CurrentUser) => void;
 }
 
 function EditAccountForm({ user, profileHref, onSaved }: EditAccountFormProps) {
   const router = useRouter();
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<FormAlertState | null>(null);
   const {
     register,
     handleSubmit,
     reset,
-    resetField,
     setError,
     formState: { errors, isDirty, isSubmitting },
-  } = useForm<EditAccountFormValues>({
-    resolver: zodResolver(editAccountSchema),
-    defaultValues: toFormValues(user),
-  });
+  } = useForm<EditAccountFormValues>({ defaultValues: toFormValues(user) });
   const leave = useLeaveConfirmation(isDirty && !isSubmitting);
 
   // O Next mantém as páginas visitadas escondidas (<Activity>) com o estado preservado.
@@ -110,37 +111,23 @@ function EditAccountForm({ user, profileHref, onSaved }: EditAccountFormProps) {
     };
   }, [user, reset]);
 
-  const onSubmit = async (values: EditAccountFormValues) => {
+  /**
+   * Se algum campo de password estiver preenchido, pede primeiro a alteração da password (a API valida e,
+   * por agora, responde 501). Só depois guarda o nome. Os erros da API aparecem nos campos ou no alerta.
+   */
+  const onSubmit = async ({ firstName, lastName, ...passwords }: EditAccountFormValues) => {
     setFormError(null);
-    const firstName = values.firstName.trim();
-    const lastName = values.lastName.trim();
-    const namesChanged = firstName !== user.firstName || lastName !== user.lastName;
-    let passwordChanged = false;
-    let updated = user;
-
     try {
-      // a password primeiro: se a atual estiver errada, não se guarda nada
-      if (hasPasswordChange(values)) {
-        await userService.changePassword({ currentPassword: values.currentPassword, newPassword: values.newPassword });
-        passwordChanged = true;
+      if (passwords.currentPassword || passwords.newPassword || passwords.confirmNewPassword) {
+        await userService.changePassword(passwords);
       }
-      if (namesChanged) updated = await userService.updateProfile({ firstName, lastName });
+      const updated = await userService.updateProfile({ firstName, lastName });
+      onSaved(updated);
+      router.replace(`${profileHref}?saved=1`);
     } catch (error) {
-      if (error instanceof InvalidCurrentPasswordError) {
-        setError('currentPassword', { message: error.message }, { shouldFocus: true });
-        return;
-      }
-      if (passwordChanged) {
-        PASSWORD_FIELDS.forEach((field) => resetField(field, { defaultValue: '' }));
-        setFormError('A password foi alterada, mas não foi possível guardar o nome. Tenta novamente.');
-        return;
-      }
-      setFormError(getErrorMessage(error, 'Não foi possível guardar as alterações. Tenta novamente.'));
-      return;
+      if (applyApiFieldErrors(error, setError)) return;
+      setFormError(apiAlert(error, 'Não foi possível guardar as alterações. Tenta novamente.'));
     }
-
-    onSaved(updated);
-    router.replace(`${profileHref}?saved=1`);
   };
 
   return (
@@ -148,13 +135,13 @@ function EditAccountForm({ user, profileHref, onSaved }: EditAccountFormProps) {
       <Stack component="form" spacing={3} noValidate onSubmit={handleSubmit(onSubmit)} sx={contentSx}>
         {/* email só de leitura: não pode ser alterado */}
         <CampusVoiceProfileHeader
-          name={`${user.firstName} ${user.lastName}`}
+          name={user.name}
           email={user.email}
           avatarUrl={user.avatarUrl}
           showEditButton={false}
         />
 
-        <CampusVoiceFormAlert message={formError} />
+        <CampusVoiceFormAlert message={formError?.message} severity={formError?.severity} />
 
         <Stack spacing={2.5} component="section" aria-labelledby="dados-pessoais">
           <CampusVoiceSectionTitle id="dados-pessoais">Dados pessoais</CampusVoiceSectionTitle>

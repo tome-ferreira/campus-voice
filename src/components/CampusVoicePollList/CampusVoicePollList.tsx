@@ -58,13 +58,7 @@ export function CampusVoicePollList({
   }
 
   if (!polls?.length) {
-    return (
-      <CampusVoiceEmptyState
-        icon={<HowToVoteOutlined />}
-        title="Não há votações"
-        description={emptyDescription}
-      />
-    );
+    return <CampusVoiceEmptyState icon={<HowToVoteOutlined />} title="Não há votações" description={emptyDescription} />;
   }
 
   return (
@@ -73,10 +67,11 @@ export function CampusVoicePollList({
         <li key={poll.id}>
           <CampusVoicePollCard
             title={poll.title}
-            openedAt={poll.openedAt}
-            closesAt={poll.closesAt}
+            openedAtLabel={poll.openedAtLabel}
+            closesAtLabel={poll.closesAtLabel}
             status={poll.status}
-            voted={poll.userOptionId !== null}
+            statusLabel={poll.statusLabel}
+            voted={poll.hasVoted}
             href={ROUTES[variant].poll(poll.id)}
           />
         </li>

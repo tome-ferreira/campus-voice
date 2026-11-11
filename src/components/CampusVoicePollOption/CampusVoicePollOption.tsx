@@ -2,43 +2,25 @@ import Box, { type BoxProps } from '@mui/material/Box';
 import LinearProgress from '@mui/material/LinearProgress';
 import Radio from '@mui/material/Radio';
 import Typography from '@mui/material/Typography';
+import type { PollOption } from '@/types';
 
 export type CampusVoicePollOptionProps = Omit<BoxProps, 'children'> & {
-  /** Id da opção (valor do radio dentro do `RadioGroup`). */
-  value: string;
-  label: string;
-  /** 0–100 */
-  percentage: number;
+  /** Opção como vem da API. Os resultados só aparecem se a API os enviar. */
+  option: PollOption;
   selected: boolean;
-  /** Mostra a percentagem e a barra de progresso. */
-  showResults: boolean;
   disabled?: boolean;
   /** Só resultados (sem radio): usado em `CampusVoicePollResults`. */
   hideRadio?: boolean;
-  /** Nº de votos, mostrado ao lado da percentagem. */
-  voteCount?: number;
 };
 
-export const voteCountLabel = (count: number) => `${count} ${count === 1 ? 'voto' : 'votos'}`;
-
 /**
- * Opção de uma votação: radio + label + percentagem + barra. Usar dentro de `CampusVoicePollOptionList`.
- * Com `hideRadio` é só uma linha de resultados.
+ * Opção de uma votação: radio + label e, quando a API envia resultados, percentagem (e nº de votos) + barra.
+ * Usar dentro de `CampusVoicePollOptionList`. Com `hideRadio` é só uma linha de resultados.
  */
-export function CampusVoicePollOption({
-  value,
-  label,
-  percentage,
-  selected,
-  showResults,
-  disabled = false,
-  hideRadio = false,
-  voteCount,
-  sx,
-  ...rest
-}: CampusVoicePollOptionProps) {
+export function CampusVoicePollOption({ option, selected, disabled = false, hideRadio = false, sx, ...rest }: CampusVoicePollOptionProps) {
   const interactive = !hideRadio && !disabled;
-  const resultText = voteCount === undefined ? `${percentage}%` : `${voteCountLabel(voteCount)} · ${percentage}%`;
+  const showResults = option.percentage !== undefined;
+  const resultText = [option.voteCountLabel, option.percentageLabel].filter(Boolean).join(' · ');
 
   return (
     <Box
@@ -63,7 +45,7 @@ export function CampusVoicePollOption({
       {...rest}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: hideRadio ? 1.5 : 0.5 }}>
-        {!hideRadio && <Radio value={value} disabled={disabled} color="secondary" />}
+        {!hideRadio && <Radio value={option.id} disabled={disabled} color="secondary" />}
         <Typography
           component="span"
           variant="body1"
@@ -74,7 +56,7 @@ export function CampusVoicePollOption({
             color: disabled && !selected && !hideRadio ? 'text.secondary' : 'text.primary',
           }}
         >
-          {label}
+          {option.label}
         </Typography>
         {showResults && (
           <Typography component="span" variant="subtitle1" sx={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
@@ -85,8 +67,8 @@ export function CampusVoicePollOption({
       {showResults && (
         <LinearProgress
           variant="determinate"
-          value={percentage}
-          aria-label={`${label}: ${resultText}`}
+          value={option.percentage}
+          aria-label={`${option.label}: ${resultText}`}
           sx={{
             ml: hideRadio ? 0 : 1.5,
             mt: hideRadio ? 1 : 0,

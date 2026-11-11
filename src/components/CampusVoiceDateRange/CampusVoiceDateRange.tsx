@@ -1,20 +1,15 @@
 import Box, { type BoxProps } from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { isFutureIso } from '@/lib/dateTime';
-import { formatDate } from '@/lib/formatRelativeTime';
 
 export type CampusVoiceDateRangeProps = Omit<BoxProps, 'children'> & {
-  /** ISO 8601 */
-  openedAt: string;
-  /** ISO 8601 */
-  closesAt: string;
-  /** Votação já fechou? Muda "Fecha" para "Fechou". */
-  closed?: boolean;
+  /** "Abriu: 10/10/2026" ou "Abre: ..." (vem da API) */
+  openedAtLabel: string;
+  /** "Fecha: 30/11/2026" ou "Fechou: ..." (vem da API) */
+  closesAtLabel: string;
 };
 
-/** "Abriu: dd/mm/aaaa" (ou "Abre:", se ainda não abriu) à esquerda e "Fecha: dd/mm/aaaa" à direita. */
-export function CampusVoiceDateRange({ openedAt, closesAt, closed = false, sx, ...rest }: CampusVoiceDateRangeProps) {
-  const notOpenYet = isFutureIso(openedAt);
+/** Data de abertura à esquerda e de fecho à direita. */
+export function CampusVoiceDateRange({ openedAtLabel, closesAtLabel, sx, ...rest }: CampusVoiceDateRangeProps) {
   return (
     <Box
       sx={[
@@ -24,10 +19,10 @@ export function CampusVoiceDateRange({ openedAt, closesAt, closed = false, sx, .
       {...rest}
     >
       <Typography variant="body2" color="inherit">
-        {notOpenYet ? 'Abre' : 'Abriu'}: <time dateTime={openedAt}>{formatDate(openedAt)}</time>
+        {openedAtLabel}
       </Typography>
       <Typography variant="body2" color="inherit">
-        {closed ? 'Fechou' : 'Fecha'}: <time dateTime={closesAt}>{formatDate(closesAt)}</time>
+        {closesAtLabel}
       </Typography>
     </Box>
   );

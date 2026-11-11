@@ -7,20 +7,11 @@ export type CampusVoicePollOptionListProps = Omit<RadioGroupProps, 'value' | 'on
   /** Id da opção escolhida (`null` = nenhuma). */
   value: string | null;
   onChange: (optionId: string) => void;
-  showResults: boolean;
   disabled?: boolean;
 };
 
 /** Lista de opções de escolha única de uma votação. */
-export function CampusVoicePollOptionList({
-  options,
-  value,
-  onChange,
-  showResults,
-  disabled = false,
-  sx,
-  ...rest
-}: CampusVoicePollOptionListProps) {
+export function CampusVoicePollOptionList({ options, value, onChange, disabled = false, sx, ...rest }: CampusVoicePollOptionListProps) {
   return (
     <RadioGroup
       value={value ?? ''}
@@ -29,15 +20,7 @@ export function CampusVoicePollOptionList({
       {...rest}
     >
       {options.map((option) => (
-        <CampusVoicePollOption
-          key={option.id}
-          value={option.id}
-          label={option.label}
-          percentage={option.percentage}
-          selected={value === option.id}
-          showResults={showResults}
-          disabled={disabled}
-        />
+        <CampusVoicePollOption key={option.id} option={option} selected={value === option.id} disabled={disabled} />
       ))}
     </RadioGroup>
   );

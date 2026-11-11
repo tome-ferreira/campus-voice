@@ -5,7 +5,6 @@ import FormHelperText from '@mui/material/FormHelperText';
 import InputBase from '@mui/material/InputBase';
 import Typography from '@mui/material/Typography';
 import { useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
-import { CODE_LENGTH } from '@/lib/validation';
 
 export type CampusVoiceCodeInputProps = Omit<BoxProps, 'onChange'> & {
   length?: number;
@@ -22,7 +21,7 @@ export type CampusVoiceCodeInputProps = Omit<BoxProps, 'onChange'> & {
 
 /** Código de N dígitos em caixas separadas, com avanço/recuo automático e suporte a colar o código inteiro. */
 export function CampusVoiceCodeInput({
-  length = CODE_LENGTH,
+  length = 6,
   onChange,
   onComplete,
   label = 'Código de confirmação',

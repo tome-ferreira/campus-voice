@@ -6,30 +6,25 @@ import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import ChatBubbleOutlineRounded from '@mui/icons-material/ChatBubbleOutlineRounded';
 import LockOutlined from '@mui/icons-material/LockOutlined';
-import type { ReactNode } from 'react';
 import type { Comment } from '@/types';
 import { CampusVoiceComment, DEFAULT_COMMENT_MAX_DEPTH } from '../CampusVoiceComment';
 import { CampusVoiceCommentInput } from '../CampusVoiceCommentInput';
-import { commentCountLabel } from '../CampusVoiceCommentCount';
 import { CampusVoiceEmptyState } from '../CampusVoiceEmptyState';
 import { CampusVoiceErrorState } from '../CampusVoiceErrorState';
 import { CampusVoiceSectionTitle } from '../CampusVoiceSectionTitle';
 
-export const APPLIED_COMMENTS_NOTICE = 'Esta sugestão foi aplicada e já não aceita comentários.';
-
 export type CampusVoiceCommentThreadProps = Omit<BoxProps, 'children'> & {
   comments: Comment[] | undefined;
-  /** Total de comentários (inclui respostas). */
-  count: number;
-  /** Cria um comentário de topo (sem `parentId`) ou uma resposta. Obrigatório com `canComment`. */
+  /** Título da secção: "21 comentários" (vem da API). */
+  title: string;
+  /** Cria um comentário de topo (sem `parentId`) ou uma resposta. */
   onAddComment?: (body: string, parentId?: string) => Promise<void>;
-  /** Mostra o campo para comentar e os botões "Responder". */
+  /** Flag `canComment` da API: mostra o campo para comentar. */
   canComment?: boolean;
-  /** Nota mostrada no lugar do campo quando não se pode comentar (ex.: sugestão aplicada). */
-  closedNotice?: ReactNode;
-  /** Mostra o botão de apagar em todos os comentários e respostas (moderação). */
-  canDelete?: boolean;
-  onDeleteComment?: (commentId: string) => void;
+  /** Nota da API mostrada no lugar do campo quando não se pode comentar. */
+  closedNotice?: string | null;
+  /** Moderação: o botão de apagar aparece nos comentários com `canDelete`. */
+  onDeleteComment?: (comment: Comment) => void;
   loading?: boolean;
   error?: boolean;
   onRetry?: () => void;
@@ -39,11 +34,10 @@ export type CampusVoiceCommentThreadProps = Omit<BoxProps, 'children'> & {
 /** Secção de comentários: título "N comentários", campo para comentar (ou nota) e a árvore de comentários. */
 export function CampusVoiceCommentThread({
   comments,
-  count,
+  title,
   onAddComment,
-  canComment = true,
+  canComment = false,
   closedNotice,
-  canDelete = false,
   onDeleteComment,
   loading = false,
   error = false,
@@ -53,12 +47,12 @@ export function CampusVoiceCommentThread({
 }: CampusVoiceCommentThreadProps) {
   const addComment = canComment ? onAddComment : undefined;
   const commentingEnabled = Boolean(addComment);
-  const handleReply = addComment && ((parentId: string, body: string) => addComment(body, parentId));
+  const handleReply = onAddComment && ((parentId: string, body: string) => onAddComment(body, parentId));
 
   return (
     <Box component="section" aria-labelledby="comentarios-titulo" {...rest}>
       <CampusVoiceSectionTitle id="comentarios-titulo" sx={{ mb: 2 }}>
-        {commentCountLabel(count)}
+        {title}
       </CampusVoiceSectionTitle>
 
       {addComment && (
@@ -101,7 +95,6 @@ export function CampusVoiceCommentThread({
               key={comment.id}
               comment={comment}
               onReply={handleReply}
-              canDelete={canDelete}
               onDelete={onDeleteComment}
               maxDepth={maxDepth}
             />

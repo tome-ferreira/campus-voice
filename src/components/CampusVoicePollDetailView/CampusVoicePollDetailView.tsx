@@ -7,11 +7,11 @@ import LockOutlined from '@mui/icons-material/LockOutlined';
 import LockOpenOutlined from '@mui/icons-material/LockOpenOutlined';
 import { notFound, useParams } from 'next/navigation';
 import { useState } from 'react';
-import { fromDateTimeLocalValue, isFutureDateTimeLocal } from '@/lib/dateTime';
+import { fromDateTimeLocalValue } from '@/lib/dateTime';
 import type { AppArea } from '@/lib/routes';
 import { useAsync } from '@/lib/useAsync';
 import { useToast } from '@/lib/useToast';
-import { ServiceError, getErrorMessage, pollsService } from '@/services';
+import { ApiError, getErrorMessage, isNotFound, pollsService } from '@/services';
 import type { Poll } from '@/types';
 import { CampusVoiceDangerBtn } from '../CampusVoiceDangerBtn';
 import { CampusVoiceDateRange } from '../CampusVoiceDateRange';
@@ -28,7 +28,7 @@ import { CampusVoiceStatusChip } from '../CampusVoiceStatusChip';
 import { CampusVoiceToast } from '../CampusVoiceToast';
 
 export interface CampusVoicePollDetailViewProps {
-  /** `user`: escolhe e guarda o voto. `admin`: vê sempre os resultados (só contagens), fecha e reabre. */
+  /** `user`: escolhe e guarda o voto. `admin`: vê os resultados (só contagens), fecha e reabre. */
   mode: AppArea;
 }
 
@@ -36,8 +36,8 @@ type ToastApi = ReturnType<typeof useToast>;
 
 interface PollSectionProps {
   poll: Poll;
-  /** Atualiza a votação no estado da página (atualizações otimistas). */
-  setPoll: (update: (poll: Poll) => Poll) => void;
+  /** Substitui a votação pela que a API devolveu. */
+  setPoll: (poll: Poll) => void;
   toast: ToastApi;
 }
 
@@ -47,10 +47,10 @@ export function CampusVoicePollDetailView({ mode }: CampusVoicePollDetailViewPro
   const poll = useAsync(() => pollsService.getById(id), id);
   const toast = useToast();
 
-  if (poll.error instanceof ServiceError && poll.error.code === 'NOT_FOUND') notFound();
+  if (isNotFound(poll.error)) notFound();
 
   const data = poll.data;
-  const closed = data?.status === 'closed';
+  const setPoll = (saved: Poll) => poll.setData(() => saved);
 
   return (
     <>
@@ -74,14 +74,16 @@ export function CampusVoicePollDetailView({ mode }: CampusVoicePollDetailViewPro
           </Box>
 
           <Stack spacing={1}>
-            {(closed || mode === 'admin') && <CampusVoiceStatusChip status={data.status} sx={{ alignSelf: 'flex-start' }} />}
-            <CampusVoiceDateRange openedAt={data.openedAt} closesAt={data.closesAt} closed={closed} />
+            {(data.status === 'closed' || mode === 'admin') && (
+              <CampusVoiceStatusChip status={data.status} label={data.statusLabel} sx={{ alignSelf: 'flex-start' }} />
+            )}
+            <CampusVoiceDateRange openedAtLabel={data.openedAtLabel} closesAtLabel={data.closesAtLabel} />
           </Stack>
 
           {mode === 'admin' ? (
-            <PollAdminSection poll={data} setPoll={poll.setData} toast={toast} />
+            <PollAdminSection poll={data} setPoll={setPoll} toast={toast} />
           ) : (
-            <PollVotingSection poll={data} setPoll={poll.setData} toast={toast} />
+            <PollVotingSection poll={data} setPoll={setPoll} toast={toast} />
           )}
         </Stack>
       )}
@@ -91,29 +93,23 @@ export function CampusVoicePollDetailView({ mode }: CampusVoicePollDetailViewPro
   );
 }
 
-/** Utilizador: escolhe uma opção e guarda o voto (otimista, com rollback). */
+/** Utilizador: escolhe uma opção e guarda o voto; os resultados aparecem quando a API os envia. */
 function PollVotingSection({ poll, setPoll, toast }: PollSectionProps) {
   /** Escolha local ainda não guardada (`null` = usa o voto guardado). */
   const [choice, setChoice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const closed = poll.status === 'closed';
   const selected = choice ?? poll.userOptionId;
-  const showResults = closed || poll.userOptionId !== null;
-  const canSave = !closed && selected !== null && selected !== poll.userOptionId && !saving;
+  const changed = selected !== null && selected !== poll.userOptionId;
 
   const saveVote = async () => {
-    if (!selected || !canSave) return;
-    const previous = poll;
-    setPoll((p) => ({ ...p, userOptionId: selected }));
+    if (!selected || !changed) return;
     setSaving(true);
     try {
-      const saved = await pollsService.submitVote(poll.id, selected);
-      setPoll(() => saved);
+      setPoll(await pollsService.submitVote(poll.id, selected));
       setChoice(null);
       toast.success('O teu voto foi guardado.');
     } catch (error) {
-      setPoll(() => previous);
       toast.error(getErrorMessage(error, 'Não foi possível guardar o teu voto. Tenta novamente.'));
     } finally {
       setSaving(false);
@@ -124,72 +120,75 @@ function PollVotingSection({ poll, setPoll, toast }: PollSectionProps) {
     <>
       <Box component="section" aria-labelledby="opcoes-titulo">
         <CampusVoiceSectionTitle id="opcoes-titulo" sx={{ mb: 1.5 }}>
-          {closed ? 'Resultados' : 'Escolhe uma opção'}
+          {poll.canVote ? 'Escolhe uma opção' : 'Resultados'}
         </CampusVoiceSectionTitle>
         <CampusVoicePollOptionList
           aria-labelledby="opcoes-titulo"
           options={poll.options}
           value={selected}
           onChange={setChoice}
-          showResults={showResults}
-          disabled={closed || saving}
+          disabled={!poll.canVote || saving}
         />
-        {!closed && !showResults && (
+        {!poll.resultsVisible && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
             Os resultados ficam visíveis depois de votares.
           </Typography>
         )}
       </Box>
 
-      {!closed && (
-        <CampusVoicePrimaryBtn fullWidth onClick={saveVote} loading={saving} disabled={!canSave}>
-          {poll.userOptionId && selected !== poll.userOptionId ? 'Alterar o meu voto' : 'Guardar o meu voto'}
+      {poll.canVote && (
+        <CampusVoicePrimaryBtn fullWidth onClick={saveVote} loading={saving} disabled={!changed || saving}>
+          {poll.hasVoted && changed ? 'Alterar o meu voto' : 'Guardar o meu voto'}
         </CampusVoicePrimaryBtn>
       )}
     </>
   );
 }
 
-/** Administração: resultados sempre visíveis (só contagens), fechar já ou reabrir com nova data de fecho. */
+/** Administração: resultados (só contagens), fechar já ou reabrir com nova data de fecho. */
 function PollAdminSection({ poll, setPoll, toast }: PollSectionProps) {
   const [dialog, setDialog] = useState<'close' | 'reopen' | null>(null);
   const [reopenAt, setReopenAt] = useState('');
-  const closed = poll.status === 'closed';
-  const reopenValid = isFutureDateTimeLocal(reopenAt);
+  const [reopenError, setReopenError] = useState<string | undefined>();
+  const [busy, setBusy] = useState(false);
 
-  /** Aplica já a alteração no ecrã e repõe a votação anterior se o service falhar. */
-  const optimistic = async (local: Partial<Poll>, request: () => Promise<Poll>, success: string, failure: string) => {
+  const closeDialog = () => {
     setDialog(null);
-    const previous = poll;
-    setPoll((p) => ({ ...p, ...local }));
+    setReopenAt('');
+    setReopenError(undefined);
+  };
+
+  const closeNow = async () => {
+    setBusy(true);
     try {
-      const saved = await request();
-      setPoll(() => saved);
-      toast.success(success);
+      setPoll(await pollsService.close(poll.id));
+      toast.success('Votação fechada.');
     } catch (error) {
-      setPoll(() => previous);
-      toast.error(getErrorMessage(error, failure));
+      toast.error(getErrorMessage(error, 'Não foi possível fechar a votação. Tenta novamente.'));
+    } finally {
+      setBusy(false);
+      closeDialog();
     }
   };
 
-  const closeNow = () =>
-    optimistic(
-      { status: 'closed', closesAt: new Date().toISOString() },
-      () => pollsService.close(poll.id),
-      'Votação fechada.',
-      'Não foi possível fechar a votação. Tenta novamente.',
-    );
-
-  const reopen = () => {
-    const closesAt = fromDateTimeLocalValue(reopenAt);
-    if (!closesAt || !reopenValid) return;
-    setReopenAt('');
-    return optimistic(
-      { status: 'open', closesAt },
-      () => pollsService.reopen(poll.id, closesAt),
-      'Votação reaberta.',
-      'Não foi possível reabrir a votação. Tenta novamente.',
-    );
+  /** A data é validada pela API; o erro aparece no próprio campo. */
+  const reopen = async () => {
+    setBusy(true);
+    setReopenError(undefined);
+    try {
+      setPoll(await pollsService.reopen(poll.id, fromDateTimeLocalValue(reopenAt)));
+      toast.success('Votação reaberta.');
+      closeDialog();
+    } catch (error) {
+      if (error instanceof ApiError && error.errors.closesAt) {
+        setReopenError(error.errors.closesAt);
+      } else {
+        toast.error(getErrorMessage(error, 'Não foi possível reabrir a votação. Tenta novamente.'));
+        closeDialog();
+      }
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -201,14 +200,15 @@ function PollAdminSection({ poll, setPoll, toast }: PollSectionProps) {
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
           O voto é secreto: só são mostradas as contagens.
         </Typography>
-        <CampusVoicePollResults options={poll.options} totalVotes={poll.totalVotes} />
+        <CampusVoicePollResults options={poll.options} totalVotesLabel={poll.totalVotesLabel} />
       </Box>
 
-      {closed ? (
+      {poll.canReopen && (
         <CampusVoicePrimaryBtn fullWidth startIcon={<LockOpenOutlined />} onClick={() => setDialog('reopen')}>
           Reabrir votação
         </CampusVoicePrimaryBtn>
-      ) : (
+      )}
+      {poll.canClose && (
         <CampusVoiceDangerBtn fullWidth size="large" startIcon={<LockOutlined />} onClick={() => setDialog('close')}>
           Fechar votação agora
         </CampusVoiceDangerBtn>
@@ -219,8 +219,9 @@ function PollAdminSection({ poll, setPoll, toast }: PollSectionProps) {
         variant="danger"
         title="Fechar votação agora?"
         confirmLabel="Fechar votação"
+        loading={busy}
         onConfirm={closeNow}
-        onClose={() => setDialog(null)}
+        onClose={closeDialog}
       >
         A votação deixa de aceitar votos a partir de agora. Os votos já registados mantêm-se e podes reabri-la mais tarde.
       </CampusVoiceModal>
@@ -229,12 +230,10 @@ function PollAdminSection({ poll, setPoll, toast }: PollSectionProps) {
         open={dialog === 'reopen'}
         title="Reabrir votação"
         confirmLabel="Reabrir"
-        confirmDisabled={!reopenValid}
+        confirmDisabled={!reopenAt}
+        loading={busy}
         onConfirm={reopen}
-        onClose={() => {
-          setDialog(null);
-          setReopenAt('');
-        }}
+        onClose={closeDialog}
       >
         <Stack spacing={2} sx={{ pt: 1 }}>
           <Typography variant="body2" color="text.secondary">
@@ -244,9 +243,11 @@ function PollAdminSection({ poll, setPoll, toast }: PollSectionProps) {
             label="Nova data de fecho"
             required
             value={reopenAt}
-            onChange={(event) => setReopenAt(event.target.value)}
-            minDateTime={new Date()}
-            errorMessage={reopenAt && !reopenValid ? 'A data tem de ser no futuro.' : undefined}
+            onChange={(event) => {
+              setReopenAt(event.target.value);
+              setReopenError(undefined);
+            }}
+            errorMessage={reopenError}
           />
         </Stack>
       </CampusVoiceModal>

@@ -2,16 +2,14 @@ import Box from '@mui/material/Box';
 import Skeleton from '@mui/material/Skeleton';
 import Stack, { type StackProps } from '@mui/material/Stack';
 import GroupOutlined from '@mui/icons-material/GroupOutlined';
-import type { User } from '@/types';
+import type { ManagedUser } from '@/types';
 import { CampusVoiceEmptyState } from '../CampusVoiceEmptyState';
 import { CampusVoiceErrorState } from '../CampusVoiceErrorState';
 import { CampusVoiceUserListItem, type UserAction } from '../CampusVoiceUserListItem';
 
 export type CampusVoiceUserListProps = Omit<StackProps, 'children'> & {
-  users: User[] | undefined;
-  /** Id da conta com sessão iniciada. */
-  currentUserId?: string;
-  onAction: (action: UserAction, user: User) => void;
+  users: ManagedUser[] | undefined;
+  onAction: (action: UserAction, user: ManagedUser) => void;
   pendingIds?: ReadonlySet<string>;
   loading?: boolean;
   error?: boolean;
@@ -22,7 +20,6 @@ export type CampusVoiceUserListProps = Omit<StackProps, 'children'> & {
 /** Lista de utilizadores (administração) com estados de carregamento, erro e vazio. */
 export function CampusVoiceUserList({
   users,
-  currentUserId,
   onAction,
   pendingIds,
   loading = false,
@@ -66,7 +63,6 @@ export function CampusVoiceUserList({
         <CampusVoiceUserListItem
           key={user.id}
           user={user}
-          isCurrentUser={user.id === currentUserId}
           onAction={onAction}
           pending={pendingIds?.has(user.id)}
         />

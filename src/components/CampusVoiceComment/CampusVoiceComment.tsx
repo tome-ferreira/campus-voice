@@ -16,11 +16,10 @@ export const DEFAULT_COMMENT_MAX_DEPTH = 3;
 
 export type CampusVoiceCommentProps = Omit<BoxProps, 'children'> & {
   comment: Comment;
-  /** Responde a este comentário. Sem ele não aparece o botão "Responder". */
+  /** Responde a um comentário. O botão "Responder" só aparece se a API disser `canReply`. */
   onReply?: (parentId: string, body: string) => Promise<void>;
-  /** Mostra o botão de apagar (neste comentário e em todas as respostas). */
-  canDelete?: boolean;
-  onDelete?: (commentId: string) => void;
+  /** Apaga um comentário. O botão só aparece se a API disser `canDelete`. */
+  onDelete?: (comment: Comment) => void;
   /** Profundidade atual (0 = comentário de topo). */
   depth?: number;
   /** A partir desta profundidade as respostas deixam de ser indentadas. */
@@ -31,7 +30,6 @@ export type CampusVoiceCommentProps = Omit<BoxProps, 'children'> & {
 export function CampusVoiceComment({
   comment,
   onReply,
-  canDelete = false,
   onDelete,
   depth = 0,
   maxDepth = DEFAULT_COMMENT_MAX_DEPTH,
@@ -39,9 +37,10 @@ export function CampusVoiceComment({
   ...rest
 }: CampusVoiceCommentProps) {
   const [replying, setReplying] = useState(false);
-  const authorName = `${comment.author.firstName} ${comment.author.lastName}`;
+  const authorName = comment.author.name;
+  const canReply = comment.canReply && Boolean(onReply);
   const indentReplies = depth < maxDepth;
-  const showDelete = canDelete && Boolean(onDelete);
+  const showDelete = comment.canDelete && Boolean(onDelete);
 
   const handleReply = async (body: string) => {
     await onReply?.(comment.id, body);
@@ -55,14 +54,14 @@ export function CampusVoiceComment({
           <CampusVoiceUserMeta
             name={authorName}
             createdAt={comment.createdAt}
-            avatarUrl={comment.author.avatarUrl}
+            createdAtLabel={comment.createdAtLabel}
             size="small"
             sx={{ flex: 1 }}
           />
           {showDelete && (
             <CampusVoiceIconBtn
               aria-label={`Apagar comentário de ${authorName}`}
-              onClick={() => onDelete?.(comment.id)}
+              onClick={() => onDelete?.(comment)}
               size="small"
               sx={{ mr: -1, color: 'text.secondary', '&:hover': { color: 'error.main' } }}
             >
@@ -75,7 +74,7 @@ export function CampusVoiceComment({
             {comment.body}
           </Typography>
         </Box>
-        {onReply && (
+        {canReply && (
           <Box>
             <Button
               size="small"
@@ -90,7 +89,7 @@ export function CampusVoiceComment({
             </Button>
           </Box>
         )}
-        {onReply && replying && (
+        {canReply && replying && (
           <CampusVoiceCommentInput
             autoFocus
             label={`Resposta a ${authorName}`}
@@ -118,7 +117,6 @@ export function CampusVoiceComment({
               key={reply.id}
               comment={reply}
               onReply={onReply}
-              canDelete={canDelete}
               onDelete={onDelete}
               depth={depth + 1}
               maxDepth={maxDepth}

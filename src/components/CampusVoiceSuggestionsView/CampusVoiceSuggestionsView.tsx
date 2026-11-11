@@ -6,10 +6,9 @@ import Stack from '@mui/material/Stack';
 import AddRounded from '@mui/icons-material/AddRounded';
 import { SUGGESTION_SORT_OPTIONS, SUGGESTION_STATUS_OPTIONS, parseOptionParam } from '@/lib/listParams';
 import { ROUTES, SUGGESTION_DELETED_PARAM, type AppArea } from '@/lib/routes';
-import { updateSuggestionInList } from '@/lib/suggestionVotes';
 import { useAsync } from '@/lib/useAsync';
 import { useQueryParams } from '@/lib/useQueryParams';
-import { useSuggestionVoting } from '@/lib/useSuggestionVoting';
+import { replaceInList, useSuggestionVoting } from '@/lib/useSuggestionVoting';
 import { suggestionsService, userService } from '@/services';
 import type { SuggestionStatusFilter } from '@/types';
 import { CampusVoicePageHeader } from '../CampusVoicePageHeader';
@@ -56,9 +55,7 @@ export function CampusVoiceSuggestionsView({ mode }: CampusVoiceSuggestionsViewP
 
   const user = useAsync(() => userService.getCurrentUser(), 'me');
   const suggestions = useAsync(() => suggestionsService.list({ sort, status }), `${sort}|${status}`);
-  const voting = useSuggestionVoting(suggestions.data, (id, update) =>
-    suggestions.setData((list) => updateSuggestionInList(list, id, update)),
-  );
+  const voting = useSuggestionVoting((saved) => suggestions.setData((list) => replaceInList(list, saved)));
   const empty = EMPTY_BY_STATUS[status];
 
   const filters = (
@@ -104,7 +101,7 @@ export function CampusVoiceSuggestionsView({ mode }: CampusVoiceSuggestionsViewP
       ) : (
         <>
           <CampusVoicePageHeader
-            title={user.data ? `Olá ${user.data.firstName}` : <Skeleton width={160} aria-label="A carregar" />}
+            title={user.data ? user.data.greeting : <Skeleton width={160} aria-label="A carregar" />}
           />
           <Stack spacing={3}>
             <CampusVoicePrimaryBtn
