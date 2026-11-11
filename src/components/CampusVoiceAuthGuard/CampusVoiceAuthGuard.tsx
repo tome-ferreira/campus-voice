@@ -17,7 +17,14 @@ const getSnapshot = () => authService.isAuthenticated();
 /** No servidor não sabemos se há sessão (está em localStorage). */
 const getServerSnapshot = () => null;
 
-/** Só mostra o conteúdo com sessão iniciada; caso contrário redireciona para o login. */
+/**
+ * Só mostra o conteúdo com sessão iniciada; caso contrário redireciona para o login.
+ *
+ * Os `children` são SEMPRE renderizados (apenas escondidos enquanto a sessão não está confirmada):
+ * se o guard devolvesse só o spinner, o Next 16 deixava de renderizar o segmento da página no
+ * servidor e acusava "Could not validate that a segment in your UI has instant navigation".
+ * TODO: com o backend, fazer o redirect no servidor (`proxy.ts` + cookie de sessão) e simplificar isto.
+ */
 export function CampusVoiceAuthGuard({ children, redirectTo = '/login' }: CampusVoiceAuthGuardProps) {
   const router = useRouter();
   const authenticated = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
@@ -26,12 +33,16 @@ export function CampusVoiceAuthGuard({ children, redirectTo = '/login' }: Campus
     if (authenticated === false) router.replace(redirectTo);
   }, [authenticated, redirectTo, router]);
 
-  if (!authenticated) {
-    return (
-      <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
-        <CircularProgress color="secondary" aria-label="A verificar sessão" />
+  return (
+    <>
+      {!authenticated && (
+        <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
+          <CircularProgress color="secondary" aria-label="A verificar sessão" />
+        </Box>
+      )}
+      <Box hidden={!authenticated} sx={{ display: authenticated ? 'contents' : 'none' }}>
+        {children}
       </Box>
-    );
-  }
-  return children;
+    </>
+  );
 }

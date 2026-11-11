@@ -5,7 +5,7 @@ import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { notFound, useParams } from 'next/navigation';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import {
   CampusVoiceCommentThread,
   CampusVoiceDetailSkeleton,
@@ -21,7 +21,7 @@ import { useSuggestionVoting } from '@/lib/useSuggestionVoting';
 import { ServiceError, commentsService, getErrorMessage, suggestionsService, userService } from '@/services';
 import type { Comment } from '@/types';
 
-export default function SuggestionDetailPage() {
+function SuggestionDetailContent() {
   const { id } = useParams<{ id: string }>();
   const [toast, setToast] = useState<string | null>(null);
 
@@ -108,5 +108,14 @@ export default function SuggestionDetailPage() {
 
       <CampusVoiceToast message={voting.error ?? toast} onClose={() => (voting.error ? voting.clearError() : setToast(null))} />
     </>
+  );
+}
+
+export default function SuggestionDetailPage() {
+  // `useParams()` só é conhecido em runtime: <Suspense> deixa o resto da rota ser pré-renderizado
+  return (
+    <Suspense fallback={<CampusVoiceDetailSkeleton />}>
+      <SuggestionDetailContent />
+    </Suspense>
   );
 }

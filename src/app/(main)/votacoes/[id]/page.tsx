@@ -4,7 +4,7 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { notFound, useParams } from 'next/navigation';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import {
   CampusVoiceDateRange,
   CampusVoiceDetailSkeleton,
@@ -20,7 +20,7 @@ import { useAsync } from '@/lib/useAsync';
 import { ServiceError, getErrorMessage, pollsService } from '@/services';
 import type { Poll } from '@/types';
 
-export default function PollDetailPage() {
+function PollDetailContent() {
   const { id } = useParams<{ id: string }>();
   const poll = useAsync(() => pollsService.getById(id), id);
   /** Escolha local ainda não guardada (`null` = usa o voto guardado). */
@@ -110,5 +110,14 @@ export default function PollDetailPage() {
 
       <CampusVoiceToast message={toast?.message ?? null} severity={toast?.severity} onClose={() => setToast(null)} />
     </>
+  );
+}
+
+export default function PollDetailPage() {
+  // `useParams()` só é conhecido em runtime: <Suspense> deixa o resto da rota ser pré-renderizado
+  return (
+    <Suspense fallback={<CampusVoiceDetailSkeleton lines={3} blocks={3} />}>
+      <PollDetailContent />
+    </Suspense>
   );
 }

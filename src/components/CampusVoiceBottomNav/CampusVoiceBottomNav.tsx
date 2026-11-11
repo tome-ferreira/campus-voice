@@ -7,7 +7,7 @@ import HomeOutlined from '@mui/icons-material/HomeOutlined';
 import HowToVoteOutlined from '@mui/icons-material/HowToVoteOutlined';
 import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { LAYOUT } from '@/theme/layout';
 
 interface NavItem {
@@ -45,9 +45,22 @@ const NAV_ITEMS: NavItem[] = [
 
 /** Navegação inferior fixa. O item ativo é derivado da rota atual. */
 export function CampusVoiceBottomNav() {
+  // `usePathname()` em rotas dinâmicas só é conhecido em runtime: fica dentro de <Suspense>
+  // e, durante o prerender, mostra-se a mesma barra sem item ativo.
+  return (
+    <Suspense fallback={<BottomNavBar active={null} />}>
+      <BottomNavWithActiveRoute />
+    </Suspense>
+  );
+}
+
+function BottomNavWithActiveRoute() {
   const pathname = usePathname();
   const active = NAV_ITEMS.find((item) => item.matches(pathname))?.value ?? null;
+  return <BottomNavBar active={active} />;
+}
 
+function BottomNavBar({ active }: { active: string | null }) {
   return (
     <Paper
       component="nav"
