@@ -18,7 +18,7 @@ export function CampusVoiceToast({ message, severity = 'error', onClose, sx, ...
       autoHideDuration={4000}
       onClose={(_, reason) => reason !== 'clickaway' && onClose()}
       anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      sx={[{ bottom: { xs: LAYOUT.bottomNavHeight + 16 } }, ...(Array.isArray(sx) ? sx : [sx])]}
+      sx={[{ bottom: { xs: LAYOUT.bottomNavHeight + 16, md: 24 } }, ...(Array.isArray(sx) ? sx : [sx])]}
       {...rest}
     >
       <Alert severity={severity} variant="filled" onClose={onClose} sx={{ width: '100%' }}>

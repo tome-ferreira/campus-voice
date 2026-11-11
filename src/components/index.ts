@@ -25,6 +25,7 @@ export * from './CampusVoicePollOptionList';
 export * from './CampusVoicePrimaryBtn';
 export * from './CampusVoiceProfileHeader';
 export * from './CampusVoiceSecondaryBtn';
+export * from './CampusVoiceSideNav';
 export * from './CampusVoiceSectionTitle';
 export * from './CampusVoiceSortSelect';
 export * from './CampusVoiceStatusChip';

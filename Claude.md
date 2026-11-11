@@ -58,8 +58,10 @@ src/
 
 ## Layout
 
-- Mobile-first. O conteúdo fica num contentor central com `maxWidth` ~480px, para o protótipo ficar bem também no desktop.
-- A bottom navigation (Início / Votações / Perfil) é fixa no fundo e o item ativo é derivado da rota atual.
+- Mobile-first: estilos base para mobile e adaptações para desktop a partir do breakpoint `md` (≥ 900px). As medidas estão em `src/theme/layout.ts`.
+- Mobile: conteúdo num contentor central com `maxWidth` ~480px e bottom navigation (Início / Votações / Perfil) fixa no fundo.
+- Desktop: navegação lateral fixa (`CampusVoiceSideNav`, com os mesmos itens + "Nova sugestão") em vez da bottom nav, conteúdo até ~720px e grelhas de 2 colunas onde fizer sentido (votações, perfil). Ecrãs de autenticação com painel de marca + cartão.
+- Em ambas as navegações o item ativo é derivado da rota atual (itens partilhados em `src/lib/navigation.tsx`).
 - Acessibilidade: `aria-label` em botões só com ícone, labels visíveis nos inputs e áreas de toque ≥ 44px.
 
 ## Mockups

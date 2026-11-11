@@ -38,12 +38,6 @@ function HomeContent() {
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
-  const newSuggestionButton = (
-    <CampusVoicePrimaryBtn href="/sugestoes/nova" startIcon={<AddRounded />} fullWidth>
-      Nova sugestão
-    </CampusVoicePrimaryBtn>
-  );
-
   return (
     <>
       <CampusVoicePageHeader
@@ -51,7 +45,15 @@ function HomeContent() {
       />
 
       <Stack spacing={3}>
-        {newSuggestionButton}
+        {/* só em mobile: em desktop o botão "Nova sugestão" está na navegação lateral */}
+        <CampusVoicePrimaryBtn
+          href="/sugestoes/nova"
+          startIcon={<AddRounded />}
+          fullWidth
+          sx={{ display: { md: 'none' } }}
+        >
+          Nova sugestão
+        </CampusVoicePrimaryBtn>
 
         <Stack spacing={2}>
           <CampusVoiceSectionTitle

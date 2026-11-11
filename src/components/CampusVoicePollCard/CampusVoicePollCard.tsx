@@ -26,7 +26,7 @@ export function CampusVoicePollCard({ title, openedAt, closesAt, status, voted =
   const closed = status === 'closed';
   return (
     <Card component="article" {...rest}>
-      <CardActionArea href={href} sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+      <CardActionArea href={href} sx={{ p: 2, height: '100%', display: 'flex', alignItems: 'center', gap: 1 }}>
         <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
           <Typography variant="h5" component="h2" sx={{ color: closed ? 'text.secondary' : 'text.primary' }}>
             {title}

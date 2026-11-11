@@ -3,47 +3,12 @@
 import BottomNavigation from '@mui/material/BottomNavigation';
 import BottomNavigationAction from '@mui/material/BottomNavigationAction';
 import Paper from '@mui/material/Paper';
-import HomeOutlined from '@mui/icons-material/HomeOutlined';
-import HowToVoteOutlined from '@mui/icons-material/HowToVoteOutlined';
-import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import { usePathname } from 'next/navigation';
-import { Suspense, type ReactNode } from 'react';
+import { Suspense } from 'react';
+import { NAV_ITEMS, getActiveNavValue } from '@/lib/navigation';
 import { LAYOUT } from '@/theme/layout';
 
-interface NavItem {
-  value: string;
-  label: string;
-  href: string;
-  icon: ReactNode;
-  /** A rota atual pertence a este item? */
-  matches: (pathname: string) => boolean;
-}
-
-const NAV_ITEMS: NavItem[] = [
-  {
-    value: 'home',
-    label: 'Início',
-    href: '/',
-    icon: <HomeOutlined />,
-    matches: (p) => p === '/' || p.startsWith('/sugestoes'),
-  },
-  {
-    value: 'polls',
-    label: 'Votações',
-    href: '/votacoes',
-    icon: <HowToVoteOutlined />,
-    matches: (p) => p.startsWith('/votacoes'),
-  },
-  {
-    value: 'profile',
-    label: 'Perfil',
-    href: '/perfil',
-    icon: <PersonOutlined />,
-    matches: (p) => p.startsWith('/perfil'),
-  },
-];
-
-/** Navegação inferior fixa. O item ativo é derivado da rota atual. */
+/** Navegação inferior fixa (só em mobile; em desktop é a `CampusVoiceSideNav`). O item ativo vem da rota atual. */
 export function CampusVoiceBottomNav() {
   // `usePathname()` em rotas dinâmicas só é conhecido em runtime: fica dentro de <Suspense>
   // e, durante o prerender, mostra-se a mesma barra sem item ativo.
@@ -55,9 +20,7 @@ export function CampusVoiceBottomNav() {
 }
 
 function BottomNavWithActiveRoute() {
-  const pathname = usePathname();
-  const active = NAV_ITEMS.find((item) => item.matches(pathname))?.value ?? null;
-  return <BottomNavBar active={active} />;
+  return <BottomNavBar active={getActiveNavValue(usePathname())} />;
 }
 
 function BottomNavBar({ active }: { active: string | null }) {
@@ -68,6 +31,7 @@ function BottomNavBar({ active }: { active: string | null }) {
       square
       elevation={0}
       sx={{
+        display: { md: 'none' },
         position: 'fixed',
         left: 0,
         right: 0,

@@ -1,4 +1,4 @@
-import Stack, { type StackProps } from '@mui/material/Stack';
+import Box, { type BoxProps } from '@mui/material/Box';
 import HowToVoteOutlined from '@mui/icons-material/HowToVoteOutlined';
 import type { Poll } from '@/types';
 import { CampusVoiceEmptyState } from '../CampusVoiceEmptyState';
@@ -6,7 +6,7 @@ import { CampusVoiceErrorState } from '../CampusVoiceErrorState';
 import { CampusVoicePollCard } from '../CampusVoicePollCard';
 import { CampusVoicePollCardSkeleton } from '../CampusVoicePollCardSkeleton';
 
-export type CampusVoicePollListProps = Omit<StackProps, 'children'> & {
+export type CampusVoicePollListProps = Omit<BoxProps, 'children'> & {
   polls: Poll[] | undefined;
   loading?: boolean;
   error?: boolean;
@@ -16,23 +16,36 @@ export type CampusVoicePollListProps = Omit<StackProps, 'children'> & {
 
 export const pollHref = (id: string) => `/votacoes/${id}`;
 
+/** Uma coluna em mobile, duas em desktop; os cards de cada linha ficam com a mesma altura. */
+const gridSx = {
+  display: 'grid',
+  gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
+  gap: 1.5,
+  listStyle: 'none',
+  p: 0,
+  m: 0,
+  '& > *, & > li > *': { height: '100%' },
+} as const;
+
 /** Lista de votações com estados de carregamento, erro e vazio. */
 export function CampusVoicePollList({
   polls,
   loading = false,
   error = false,
   onRetry,
-  skeletonCount = 3,
-  spacing = 1.5,
+  skeletonCount = 4,
+  sx,
   ...rest
 }: CampusVoicePollListProps) {
+  const rootSx = [gridSx, ...(Array.isArray(sx) ? sx : [sx])];
+
   if (loading) {
     return (
-      <Stack spacing={spacing} aria-busy="true" aria-label="A carregar votações" {...rest}>
+      <Box sx={rootSx} aria-busy="true" aria-label="A carregar votações" {...rest}>
         {Array.from({ length: skeletonCount }, (_, i) => (
           <CampusVoicePollCardSkeleton key={i} />
         ))}
-      </Stack>
+      </Box>
     );
   }
 
@@ -51,7 +64,7 @@ export function CampusVoicePollList({
   }
 
   return (
-    <Stack component="ul" spacing={spacing} sx={{ listStyle: 'none', p: 0, m: 0 }} {...rest}>
+    <Box component="ul" sx={rootSx} {...rest}>
       {polls.map((poll) => (
         <li key={poll.id}>
           <CampusVoicePollCard
@@ -64,6 +77,6 @@ export function CampusVoicePollList({
           />
         </li>
       ))}
-    </Stack>
+    </Box>
   );
 }
