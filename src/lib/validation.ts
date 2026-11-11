@@ -1,0 +1,57 @@
+import { z } from 'zod';
+
+export const ALLOWED_EMAIL_DOMAIN = '@ipvc.pt';
+export const PASSWORD_MIN_LENGTH = 8;
+export const SUGGESTION_TITLE_MAX = 120;
+export const SUGGESTION_BODY_MAX = 1000;
+export const COMMENT_MAX = 500;
+export const CODE_LENGTH = 6;
+
+const requiredText = (message: string) => z.string().trim().min(1, { error: message });
+
+const email = z
+  .string()
+  .trim()
+  .min(1, { error: 'Indica o teu email.' })
+  .pipe(z.email({ error: 'Indica um email válido.' }));
+
+export const loginSchema = z.object({
+  email,
+  password: z.string().min(1, { error: 'Indica a tua password.' }),
+});
+export type LoginFormValues = z.infer<typeof loginSchema>;
+
+export const registerSchema = z
+  .object({
+    firstName: requiredText('Indica o teu nome.'),
+    lastName: requiredText('Indica o teu apelido.'),
+    email: email.refine((value) => value.toLowerCase().endsWith(ALLOWED_EMAIL_DOMAIN), {
+      error: `Apenas emails com domínio ${ALLOWED_EMAIL_DOMAIN} são permitidos.`,
+    }),
+    password: z
+      .string()
+      .min(PASSWORD_MIN_LENGTH, { error: `A password tem de ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.` }),
+    confirmPassword: z.string().min(1, { error: 'Confirma a tua password.' }),
+  })
+  .refine((values) => values.password === values.confirmPassword, {
+    error: 'As passwords não coincidem.',
+    path: ['confirmPassword'],
+  });
+export type RegisterFormValues = z.infer<typeof registerSchema>;
+
+export const codeSchema = z
+  .string()
+  .regex(new RegExp(`^\\d{${CODE_LENGTH}}$`), { error: `Insere o código de ${CODE_LENGTH} dígitos.` });
+
+export const confirmEmailSchema = z.object({ code: codeSchema });
+export type ConfirmEmailFormValues = z.infer<typeof confirmEmailSchema>;
+
+export const newSuggestionSchema = z.object({
+  title: requiredText('Indica um título.').max(SUGGESTION_TITLE_MAX, {
+    error: `O título não pode ter mais de ${SUGGESTION_TITLE_MAX} caracteres.`,
+  }),
+  body: z.string().trim().max(SUGGESTION_BODY_MAX, {
+    error: `A descrição não pode ter mais de ${SUGGESTION_BODY_MAX} caracteres.`,
+  }),
+});
+export type NewSuggestionFormValues = z.infer<typeof newSuggestionSchema>;
