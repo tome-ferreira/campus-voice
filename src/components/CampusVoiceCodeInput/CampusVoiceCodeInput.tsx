@@ -131,7 +131,7 @@ export function CampusVoiceCodeInput({
             sx={{
               width: { xs: 44, sm: 52 },
               height: 56,
-              borderRadius: 3,
+              borderRadius: '12px',
               border: 1.5,
               borderColor: errorMessage ? 'error.main' : digit ? 'ink.400' : 'divider',
               bgcolor: 'background.paper',

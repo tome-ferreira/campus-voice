@@ -44,7 +44,7 @@ export function CampusVoiceComment({
     <Box component="li" sx={[{ listStyle: 'none' }, ...(Array.isArray(sx) ? sx : [sx])]} {...rest}>
       <Stack spacing={1}>
         <CampusVoiceUserMeta name={authorName} createdAt={comment.createdAt} avatarUrl={comment.author.avatarUrl} size="small" />
-        <Box sx={{ bgcolor: 'neutral.100', borderRadius: 3, px: 1.75, py: 1.25 }}>
+        <Box sx={{ bgcolor: 'neutral.100', borderRadius: '12px', px: 1.75, py: 1.25 }}>
           <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
             {comment.body}
           </Typography>

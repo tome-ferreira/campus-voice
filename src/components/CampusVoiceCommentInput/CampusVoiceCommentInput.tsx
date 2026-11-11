@@ -82,7 +82,7 @@ export function CampusVoiceCommentInput({
         size="small"
         color="secondary"
         fullWidth
-        sx={{ pr: 0.5, py: 0.5, borderRadius: 6 }}
+        sx={{ pr: 0.5, py: 0.5, borderRadius: '24px' }}
         slotProps={{ input: { maxLength: COMMENT_MAX } }}
         endAdornment={
           <InputAdornment position="end" sx={{ alignSelf: 'flex-end', height: 'auto', maxHeight: 'none' }}>

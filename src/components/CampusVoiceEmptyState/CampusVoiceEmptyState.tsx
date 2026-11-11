@@ -25,7 +25,7 @@ export function CampusVoiceEmptyState({ title, description, icon, action, sx, ..
           border: 1,
           borderStyle: 'dashed',
           borderColor: 'divider',
-          borderRadius: 4,
+          borderRadius: '16px',
           color: 'text.secondary',
         },
         ...(Array.isArray(sx) ? sx : [sx]),

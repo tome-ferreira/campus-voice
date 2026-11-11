@@ -35,7 +35,7 @@ export function CampusVoicePollOption({
           border: 1.5,
           borderColor: selected ? 'primary.main' : 'divider',
           bgcolor: 'background.paper',
-          borderRadius: 3,
+          borderRadius: '12px',
           pl: 0.5,
           pr: 2,
           py: 0.75,

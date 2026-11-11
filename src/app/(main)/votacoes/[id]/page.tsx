@@ -67,7 +67,7 @@ export default function PollDetailPage() {
 
       {data && (
         <Stack spacing={3}>
-          <Box sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 4, p: 2 }}>
+          <Box sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: '16px', p: 2 }}>
             <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 600, lineHeight: 2 }}>
               Comunicado da Direção
             </Typography>

@@ -39,7 +39,7 @@ export function CampusVoiceCommentCount({ count, href, sx, ...rest }: CampusVoic
           {
             minHeight: 44,
             px: 1,
-            borderRadius: 2,
+            borderRadius: '8px',
             textDecoration: 'none',
             '&:hover': { color: 'text.primary', bgcolor: 'neutral.100' },
           },
