@@ -1,12 +1,12 @@
 # CampusVoice — regras do projeto
 
-App mobile-first (protótipo web) onde a comunidade da ESTG/IPVC publica sugestões, comenta, vota sugestões (upvote/downvote) e participa em votações abertas pela Direção. Nesta fase é **só frontend**: o backend ainda não existe e vai ser ligado mais tarde.
+App mobile-first (protótipo web) onde a comunidade da ESTG/IPVC publica sugestões, comenta, vota sugestões (upvote/downvote) e participa em votações abertas pela Direção. A app é **só a camada de apresentação**: todos os dados, cálculos, regras, validações e textos formatados vêm da API em `../campus-voice-api` (contrato em `../campus-voice-api/API.md`).
 
 ## Stack
 
 - **Next.js** (App Router) + **TypeScript** (strict)
 - **MUI** (`@mui/material`, `@mui/icons-material`) com `@mui/material-nextjs` (`AppRouterCacheProvider`) e Emotion
-- **react-hook-form** + **zod** (`@hookform/resolvers`) para formulários e validação
+- **react-hook-form** só para o estado dos formulários (a validação é da API; sem zod)
 - Sem Tailwind e sem outras bibliotecas de UI. Estilos via tema MUI, `sx` ou `styled()`.
 - Antes de usar uma API da MUI, confirma a versão instalada em `package.json` e segue a documentação dessa versão (ex.: a API do `Grid` mudou entre versões).
 
@@ -22,9 +22,8 @@ src/
   components/          # TODOS os componentes reutilizáveis, prefixo CampusVoice
   theme/               # theme.ts, tokens.ts (cores), augmentation do tema
   types/               # tipos de domínio (User, Suggestion, Comment, Poll, ...)
-  services/            # camada de dados (mock agora, API depois)
-  mocks/               # dados falsos usados pelos services
-  lib/                 # utilitários (datas relativas, validações zod, etc.)
+  services/            # cliente HTTP (apiClient.ts), sessão e um service por recurso
+  lib/                 # hooks e utilitários de UI (rotas, navegação, erros de formulário, datetime-local)
 ```
 
 ## Componentes
@@ -45,14 +44,20 @@ src/
 - Fonte: **Source Sans 3** via `next/font/google`, inspirada na identidade do site do IPVC (que usa Source Sans Pro). Não uses outras fontes.
 - Tipografia, raios, sombras e overrides de componentes (`components: { MuiButton: ... }`) são definidos no tema, não repetidos em cada componente.
 
-## Dados e preparação para o backend
+## Dados e API
 
-- Tipos de domínio em `src/types/`. Os mocks e os services usam exatamente esses tipos.
-- Cada recurso tem um service em `src/services/` (`authService`, `suggestionsService`, `commentsService`, `pollsService`, `userService`) com funções **async** que hoje leem de `src/mocks/` com um pequeno atraso simulado. Quando o backend existir, só estes ficheiros mudam: as assinaturas ficam iguais.
-- Os mocks são registos normalizados, como tabelas (`src/mocks/records.ts`: `authorId`, `parentId`, votos por utilizador). Valores derivados (score, contagens, `commentCount`, estado da votação) são **sempre** calculados nos services, nunca números soltos nos mocks.
-- Datas guardadas como ISO strings; a formatação ("Há 2 horas") é feita por `lib/formatRelativeTime.ts`.
-- Ações do utilizador (votar, comentar, publicar, guardar voto) e as ações de administração na própria página (apagar comentário/utilizador, mudar papel, aplicar, fechar/reabrir) usam atualização otimista com rollback se o service falhar. Ações que saem da página (apagar sugestão) esperam pelo service com o modal em carregamento.
-- Todas as confirmações usam `CampusVoiceModal` (`variant="danger"` para ações destrutivas).
+- **A app não tem lógica de negócio nem formatação.** Não calcula scores, contagens ou percentagens, não decide permissões, não formata datas ("Há 2 horas", "10/10/2026") e não valida regras. Tudo isso vem da API.
+- Não há mocks. Os dados vêm só da API, através de `src/services/`:
+  - `apiClient.ts`: `fetch` com base em `NEXT_PUBLIC_API_URL` (ver `.env.example`), junta o token `Bearer`, converte os erros em `ApiError` (`status`, `message`, `errors`). Num `401` com sessão, limpa a sessão e o guard manda para `/login`;
+  - `session.ts`: guarda só o token e o utilizador devolvido pela API (login ou `/auth/me`) em `localStorage`;
+  - um service por recurso (`authService`, `suggestionsService`, `commentsService`, `pollsService`, `userService`).
+- Os tipos em `src/types/` refletem as respostas da API, incluindo os campos `*Label` e as flags `can*`. Os componentes mostram esses campos diretamente.
+- **Ações disponíveis** em cada item: decididas pelas flags `can*` da API (`canVote`, `canComment`, `canReply`, `canDelete`, `canMarkApplied`, `canClose`, `canReopen`, `canChangeRole`). O `role` só escolhe a área (`(main)` ou `(admin)`).
+- **Depois de cada ação** (votar, comentar, apagar, aplicar, fechar, reabrir, mudar papel) o ecrã é atualizado com o objeto devolvido pela API (sem atualizações otimistas nem recálculos). Enquanto o pedido corre, os botões ficam em carregamento/desativados.
+- **Formulários**: react-hook-form para o estado; os erros de validação da API (`400 { errors }`) aparecem no campo certo com `applyApiFieldErrors` (`lib/formErrors.ts`). No cliente fica só o mínimo de UX (ex.: botão desativado com o título vazio).
+- **Funcionalidades ainda não disponíveis** (registar, confirmar email, recuperar e alterar password): os ecrãs existem e mostram num `Alert` a mensagem do `501` devolvida pela API (`apiAlert`).
+- `lib/dateTime.ts` só converte o valor de `<input type="datetime-local">` (hora local do browser) para ISO e vice-versa; as regras sobre as datas são da API.
+- Todas as confirmações usam `CampusVoiceModal` (`variant="danger"` para ações destrutivas). Os textos que dependem de dados (ex.: "Vão ser apagadas também as 5 respostas…") vêm da API (`deleteConfirmText`).
 - Estados de carregamento (skeletons), erro e lista vazia existem em todas as páginas com dados.
 
 ## Texto e idioma
@@ -76,16 +81,11 @@ src/
 - **Bottom nav / navegação lateral**: duas configurações em `src/lib/navigation.tsx`, escolhidas por `CampusVoiceAppShell variant`:
   - utilizador (`USER_NAV`): Início / Votações / Perfil (+ "Nova sugestão" na lateral);
   - admin (`ADMIN_NAV`): Sugestões / Votações / Utilizadores / Perfil (+ "Nova votação" na lateral).
-- A administração **modera, não participa**: não publica sugestões, não vota nem comenta (os services rejeitam com `ForbiddenError`).
-- **Permissões nos services**: cada função de admin chama `requireAdmin()` e rejeita com `ForbiddenError` (HTTP 403 no backend). A UI esconde as ações, mas a verificação a sério é sempre no service.
-- **Conta protegida**: `admin@ipvc.pt` é criada pelo servidor ao arrancar (seed) e tem `isProtected: true`. Não pode ser despromovida nem apagada. Ninguém pode alterar a própria conta (para não se trancar fora). O frontend decide sempre pela flag `isProtected`, **nunca pelo email**.
-- **Regras de cascata** (no mock, como no backend):
-  - apagar sugestão → apaga os seus comentários (e respostas) e os seus votos;
-  - apagar comentário → apaga as respostas descendentes (o `commentCount` é derivado);
-  - apagar utilizador → apaga as suas sugestões (com a cascata acima), os seus comentários (com as respostas, mesmo de outros), os seus votos em sugestões e em votações.
-- **Sugestão aplicada** (`status: 'applied'`): não aceita votos nem comentários novos; os existentes mantêm-se visíveis.
-- **Votações**: o estado é derivado de `closesAt` (fechar = `closesAt` agora; reabrir = nova data futura). **Voto secreto**: nenhum service devolve quem votou em quê, nem à administração; só `voteCount`/`percentage`/`totalVotes` e o `userOptionId` do próprio utilizador. Os registos `PollVote` existem só na camada mock (o "servidor").
-- Contas de teste (todas com `password123`): `admin@ipvc.pt` (admin protegido), `helena.brito@ipvc.pt` (admin), `ana.silva@ipvc.pt` (utilizadora).
+- A administração **modera, não participa**: não publica sugestões, não vota nem comenta (a API responde `403`).
+- **Permissões**: verificadas sempre na API. A UI só mostra ou esconde ações conforme as flags `can*`.
+- **Conta protegida**: `admin@ipvc.pt` (`isProtected: true`) e a própria conta não podem ser alteradas; a API devolve `canChangeRole`/`canDelete` a `false` e o `lockReason` que a lista mostra.
+- Regras de negócio (cascatas, sugestão aplicada, votações, voto secreto): ver `../campus-voice-api/API.md`. A app não as implementa.
+- Contas de teste: `ana.silva@ipvc.pt` (utilizadora) e `admin@ipvc.pt` (admin protegido), ambas com `password123`. São as únicas que fazem login nesta fase.
 
 ## Mockups
 
@@ -93,6 +93,8 @@ src/
 
 ## Fluxo de trabalho
 
-- Depois de cada fase: `npm run lint` e `npx tsc --noEmit` sem erros.
+- Depois de cada fase: `npm run lint`, `npx tsc --noEmit` e `npm run build` sem erros.
+- Para correr: a API em `../campus-voice-api` (`npm start`, porta 3001) e a app (`npm run dev`, porta 3000) com `.env.local` copiado de `.env.example`.
+- Se a app precisar de um valor calculado ou formatado que a API não devolve, acrescenta-o na API (e em `API.md`), não na app.
 - Não instales dependências fora da lista acima sem perguntar.
 - Se algo nos mockups for ambíguo, escolhe a opção mais simples, deixa um `// TODO:` e refere-o no resumo final.
