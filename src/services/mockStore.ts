@@ -115,13 +115,16 @@ export const session = {
   setPendingEmail: (email: string | null) => safeStorage.set(PENDING_EMAIL_KEY, email),
 };
 
-/** Devolve o utilizador com sessão iniciada ou lança `UNAUTHENTICATED`. */
-export const requireCurrentUser = (): User => {
+/** Devolve a conta com sessão iniciada ou lança `UNAUTHENTICATED`. */
+export const requireCurrentAccount = (): AccountRecord => {
   const userId = session.getUserId();
   const account = userId ? getDb().accounts.find((a) => a.user.id === userId) : undefined;
   if (!account) {
     session.setUserId(null);
     throw new ServiceError('UNAUTHENTICATED', 'A tua sessão terminou. Inicia sessão novamente.');
   }
-  return account.user;
+  return account;
 };
+
+/** Devolve o utilizador com sessão iniciada ou lança `UNAUTHENTICATED`. */
+export const requireCurrentUser = (): User => requireCurrentAccount().user;

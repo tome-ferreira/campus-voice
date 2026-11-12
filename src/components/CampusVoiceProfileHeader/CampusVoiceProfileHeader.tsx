@@ -8,11 +8,24 @@ export type CampusVoiceProfileHeaderProps = Omit<StackProps, 'children'> & {
   name: string;
   email: string;
   avatarUrl?: string;
+  /** Destino do botão "Editar conta". */
+  editHref?: string;
   onEdit?: () => void;
+  /** Mostra o botão "Editar conta". Escondido no próprio ecrã de edição. */
+  showEditButton?: boolean;
 };
 
-/** Avatar, nome, email e botão "Editar conta". */
-export function CampusVoiceProfileHeader({ name, email, avatarUrl, onEdit, sx, ...rest }: CampusVoiceProfileHeaderProps) {
+/** Avatar, nome, email e (opcionalmente) botão "Editar conta". */
+export function CampusVoiceProfileHeader({
+  name,
+  email,
+  avatarUrl,
+  editHref,
+  onEdit,
+  showEditButton = true,
+  sx,
+  ...rest
+}: CampusVoiceProfileHeaderProps) {
   return (
     <Stack
       spacing={1.5}
@@ -28,9 +41,11 @@ export function CampusVoiceProfileHeader({ name, email, avatarUrl, onEdit, sx, .
           {email}
         </Typography>
       </div>
-      <CampusVoiceSecondaryBtn startIcon={<EditOutlined />} onClick={onEdit}>
-        Editar conta
-      </CampusVoiceSecondaryBtn>
+      {showEditButton && (
+        <CampusVoiceSecondaryBtn startIcon={<EditOutlined />} href={editHref} onClick={onEdit}>
+          Editar conta
+        </CampusVoiceSecondaryBtn>
+      )}
     </Stack>
   );
 }

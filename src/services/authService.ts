@@ -66,6 +66,17 @@ export const authService = {
     }
   },
 
+  /**
+   * Pede a recuperação da password. Resolve sempre, exista ou não uma conta com este email,
+   * para não revelar que emails estão registados.
+   * TODO: falta o passo seguinte (link ou código + nova password), que ainda não tem mockup.
+   * No backend este pedido envia o email com as instruções.
+   */
+  async requestPasswordReset(email: string): Promise<void> {
+    await simulateDelay();
+    if (!normalizeEmail(email)) throw new ServiceError('UNKNOWN', 'Indica o teu email.');
+  },
+
   async logout(): Promise<void> {
     await simulateDelay(150);
     session.setUserId(null);

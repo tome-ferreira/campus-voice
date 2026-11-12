@@ -1,7 +1,6 @@
 'use client';
 
 import Box from '@mui/material/Box';
-import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import AddRounded from '@mui/icons-material/AddRounded';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
@@ -12,6 +11,7 @@ import {
   CampusVoicePageHeader,
   CampusVoicePrimaryBtn,
   CampusVoiceProfileHeader,
+  CampusVoiceProfileHeaderSkeleton,
   CampusVoiceSecondaryBtn,
   CampusVoiceSectionTitle,
   CampusVoiceSuggestionList,
@@ -29,7 +29,10 @@ export default function ProfilePage() {
   const voting = useSuggestionVoting(mySuggestions.data, (id, update) =>
     mySuggestions.setData((list) => updateSuggestionInList(list, id, update)),
   );
-  const [info, setInfo] = useState<string | null>(null);
+  // `?saved=1` vem de "Editar conta". Lido no cliente (sem `useSearchParams`, para a página continuar estática).
+  const saved = useAsync(async () => new URLSearchParams(window.location.search).has('saved'), 'saved');
+  const [savedDismissed, setSavedDismissed] = useState(false);
+  const savedMessage = saved.data && !savedDismissed ? 'Alterações guardadas' : null;
   const [loggingOut, setLoggingOut] = useState(false);
 
   const logout = async () => {
@@ -42,7 +45,7 @@ export default function ProfilePage() {
     <>
       <CampusVoicePageHeader title="Perfil" />
 
-      {/* Mobile: perfil → sugestões → terminar sessão. Desktop: perfil + terminar sessão à esquerda, sugestões à direita. */}
+      
       <Box
         sx={{
           display: 'grid',
@@ -63,21 +66,14 @@ export default function ProfilePage() {
             borderRadius: { md: '16px' },
           }}
         >
-          {user.loading && (
-            <Stack spacing={1.5} sx={{ alignItems: 'center' }} aria-busy="true" aria-label="A carregar perfil">
-              <Skeleton variant="circular" width={88} height={88} />
-              <Skeleton variant="text" width={160} sx={{ fontSize: '1.25rem' }} />
-              <Skeleton variant="text" width={200} />
-            </Stack>
-          )}
+          {user.loading && <CampusVoiceProfileHeaderSkeleton />}
           {user.error !== undefined && <CampusVoiceErrorState title="Não foi possível carregar o perfil" onRetry={user.reload} />}
           {user.data && (
             <CampusVoiceProfileHeader
               name={`${user.data.firstName} ${user.data.lastName}`}
               email={user.data.email}
               avatarUrl={user.data.avatarUrl}
-              // TODO: página "Editar conta" (ainda não há mockup)
-              onEdit={() => setInfo('A edição de conta ainda não está disponível.')}
+              editHref="/perfil/editar"
             />
           )}
         </Box>
@@ -115,9 +111,16 @@ export default function ProfilePage() {
       </Box>
 
       <CampusVoiceToast
-        message={voting.error ?? info}
-        severity={voting.error ? 'error' : 'info'}
-        onClose={() => (voting.error ? voting.clearError() : setInfo(null))}
+        message={voting.error ?? savedMessage}
+        severity={voting.error ? 'error' : 'success'}
+        onClose={() => {
+          if (voting.error) {
+            voting.clearError();
+            return;
+          }
+          setSavedDismissed(true);
+          router.replace('/perfil', { scroll: false });
+        }}
       />
     </>
   );
