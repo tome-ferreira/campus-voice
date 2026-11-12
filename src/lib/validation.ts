@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fromDateTimeLocalValue, isFutureDateTimeLocal } from './dateTime';
 
 export const ALLOWED_EMAIL_DOMAIN = '@ipvc.pt';
 export const PASSWORD_MIN_LENGTH = 8;
@@ -106,3 +107,48 @@ export type EditAccountFormValues = z.infer<typeof editAccountSchema>;
 export function hasPasswordChange(values: Pick<EditAccountFormValues, 'currentPassword' | 'newPassword' | 'confirmNewPassword'>) {
   return Boolean(values.currentPassword || values.newPassword || values.confirmNewPassword);
 }
+
+const dateTimeLocal = (requiredMessage: string) =>
+  z
+    .string()
+    .min(1, { error: requiredMessage })
+    .refine((value) => fromDateTimeLocalValue(value) !== null, { error: 'Indica uma data válida.' });
+
+/** "Nova votação". As datas vêm de `CampusVoiceDateTimeField` ("AAAA-MM-DDTHH:mm", hora local). */
+export const newPollSchema = z
+  .object({
+    title: requiredText('Indica um título.').max(POLL_TITLE_MAX, {
+      error: `O título não pode ter mais de ${POLL_TITLE_MAX} caracteres.`,
+    }),
+    description: requiredText('Indica uma descrição.').max(POLL_DESCRIPTION_MAX, {
+      error: `A descrição não pode ter mais de ${POLL_DESCRIPTION_MAX} caracteres.`,
+    }),
+    openedAt: dateTimeLocal('Indica a data de abertura.'),
+    closesAt: dateTimeLocal('Indica a data de fecho.'),
+    options: z
+      .array(z.object({ label: requiredText('Preenche esta opção ou remove-a.').max(POLL_OPTION_MAX) }))
+      .min(POLL_OPTIONS_MIN, { error: `Indica pelo menos ${POLL_OPTIONS_MIN} opções.` })
+      .max(POLL_OPTIONS_MAX, { error: `Indica no máximo ${POLL_OPTIONS_MAX} opções.` }),
+  })
+  .superRefine((values, ctx) => {
+    const opens = fromDateTimeLocalValue(values.openedAt);
+    const closes = fromDateTimeLocalValue(values.closesAt);
+    if (closes) {
+      if (!isFutureDateTimeLocal(values.closesAt)) {
+        ctx.addIssue({ code: 'custom', path: ['closesAt'], message: 'A data de fecho tem de ser no futuro.' });
+      } else if (opens && closes <= opens) {
+        ctx.addIssue({ code: 'custom', path: ['closesAt'], message: 'A data de fecho tem de ser depois da abertura.' });
+      }
+    }
+
+    const seen = new Set<string>();
+    values.options.forEach(({ label }, index) => {
+      const key = label.trim().toLocaleLowerCase('pt-PT');
+      if (!key) return;
+      if (seen.has(key)) {
+        ctx.addIssue({ code: 'custom', path: ['options', index, 'label'], message: 'Esta opção está repetida.' });
+      }
+      seen.add(key);
+    });
+  });
+export type NewPollFormValues = z.infer<typeof newPollSchema>;

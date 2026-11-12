@@ -1,45 +1,12 @@
-import MenuItem from '@mui/material/MenuItem';
-import TextField, { type TextFieldProps } from '@mui/material/TextField';
+import { CampusVoiceSelect, type CampusVoiceSelectOption, type CampusVoiceSelectProps } from '../CampusVoiceSelect';
 
-export interface CampusVoiceSortOption<T extends string> {
-  value: T;
-  label: string;
-}
+export type CampusVoiceSortOption<T extends string> = CampusVoiceSelectOption<T>;
 
-export type CampusVoiceSortSelectProps<T extends string> = Omit<
-  TextFieldProps,
-  'select' | 'value' | 'onChange' | 'children'
-> & {
-  options: CampusVoiceSortOption<T>[];
-  value: T;
-  onChange: (value: T) => void;
+export type CampusVoiceSortSelectProps<T extends string> = Omit<CampusVoiceSelectProps<T>, 'label'> & {
+  label?: string;
 };
 
-/** Select pequeno e genérico para ordenar listas. */
-export function CampusVoiceSortSelect<T extends string>({
-  options,
-  value,
-  onChange,
-  label = 'Ordenar por',
-  sx,
-  ...rest
-}: CampusVoiceSortSelectProps<T>) {
-  return (
-    <TextField
-      select
-      size="small"
-      label={label}
-      value={value}
-      fullWidth={false}
-      onChange={(event) => onChange(event.target.value as T)}
-      sx={[{ minWidth: 176 }, ...(Array.isArray(sx) ? sx : [sx])]}
-      {...rest}
-    >
-      {options.map((option) => (
-        <MenuItem key={option.value} value={option.value} sx={{ minHeight: 44 }}>
-          {option.label}
-        </MenuItem>
-      ))}
-    </TextField>
-  );
+/** `CampusVoiceSelect` com a label "Ordenar por". */
+export function CampusVoiceSortSelect<T extends string>({ label = 'Ordenar por', ...rest }: CampusVoiceSortSelectProps<T>) {
+  return <CampusVoiceSelect label={label} {...rest} />;
 }

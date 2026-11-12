@@ -1,6 +1,8 @@
 import Stack, { type StackProps } from '@mui/material/Stack';
 import type { ReactNode } from 'react';
+import { ROUTES, type AppArea } from '@/lib/routes';
 import type { Suggestion, VoteValue } from '@/types';
+import { CampusVoiceAdminSuggestionCard } from '../CampusVoiceAdminSuggestionCard';
 import { CampusVoiceEmptyState } from '../CampusVoiceEmptyState';
 import { CampusVoiceErrorState } from '../CampusVoiceErrorState';
 import { CampusVoiceSuggestionCard } from '../CampusVoiceSuggestionCard';
@@ -8,11 +10,14 @@ import { CampusVoiceSuggestionCardSkeleton } from '../CampusVoiceSuggestionCardS
 
 export type CampusVoiceSuggestionListProps = Omit<StackProps, 'children'> & {
   suggestions: Suggestion[] | undefined;
+  /** `user`: cards com votos interativos; `admin`: cards só com a pontuação e links para `/admin/...`. */
+  variant?: AppArea;
   loading?: boolean;
   /** Há erro? Mostra o estado de erro em vez da lista. */
   error?: boolean;
   onRetry?: () => void;
-  onVote: (id: string, value: VoteValue) => void;
+  /** Obrigatório na variante `user`. */
+  onVote?: (id: string, value: VoteValue) => void;
   /** Ids com um voto a ser guardado (desativa os botões desse card). */
   pendingVoteIds?: ReadonlySet<string>;
   emptyTitle?: string;
@@ -21,11 +26,10 @@ export type CampusVoiceSuggestionListProps = Omit<StackProps, 'children'> & {
   skeletonCount?: number;
 };
 
-export const suggestionHref = (id: string) => `/sugestoes/${id}`;
-
 /** Lista de sugestões com estados de carregamento, erro e vazio. */
 export function CampusVoiceSuggestionList({
   suggestions,
+  variant = 'user',
   loading = false,
   error = false,
   onRetry,
@@ -58,23 +62,33 @@ export function CampusVoiceSuggestionList({
 
   return (
     <Stack component="ul" spacing={spacing} sx={{ listStyle: 'none', p: 0, m: 0 }} {...rest}>
-      {suggestions.map((s) => (
-        <li key={s.id}>
-          <CampusVoiceSuggestionCard
-            id={s.id}
-            title={s.title}
-            authorName={`${s.author.firstName} ${s.author.lastName}`}
-            createdAt={s.createdAt}
-            preview={s.body}
-            score={s.score}
-            userVote={s.userVote}
-            commentCount={s.commentCount}
-            onVote={onVote}
-            href={suggestionHref(s.id)}
-            voteDisabled={pendingVoteIds?.has(s.id)}
-          />
-        </li>
-      ))}
+      {suggestions.map((s) => {
+        const common = {
+          title: s.title,
+          authorName: `${s.author.firstName} ${s.author.lastName}`,
+          createdAt: s.createdAt,
+          preview: s.body,
+          commentCount: s.commentCount,
+          status: s.status,
+          score: s.score,
+          href: ROUTES[variant].suggestion(s.id),
+        };
+        return (
+          <li key={s.id}>
+            {variant === 'admin' ? (
+              <CampusVoiceAdminSuggestionCard {...common} />
+            ) : (
+              <CampusVoiceSuggestionCard
+                {...common}
+                id={s.id}
+                userVote={s.userVote}
+                onVote={(id, value) => onVote?.(id, value)}
+                voteDisabled={!onVote || pendingVoteIds?.has(s.id)}
+              />
+            )}
+          </li>
+        );
+      })}
     </Stack>
   );
 }

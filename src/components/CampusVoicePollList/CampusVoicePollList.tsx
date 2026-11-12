@@ -1,5 +1,6 @@
 import Box, { type BoxProps } from '@mui/material/Box';
 import HowToVoteOutlined from '@mui/icons-material/HowToVoteOutlined';
+import { ROUTES, type AppArea } from '@/lib/routes';
 import type { Poll } from '@/types';
 import { CampusVoiceEmptyState } from '../CampusVoiceEmptyState';
 import { CampusVoiceErrorState } from '../CampusVoiceErrorState';
@@ -8,13 +9,14 @@ import { CampusVoicePollCardSkeleton } from '../CampusVoicePollCardSkeleton';
 
 export type CampusVoicePollListProps = Omit<BoxProps, 'children'> & {
   polls: Poll[] | undefined;
+  /** Para onde levam os cards (`/votacoes/...` ou `/admin/votacoes/...`). */
+  variant?: AppArea;
+  emptyDescription?: string;
   loading?: boolean;
   error?: boolean;
   onRetry?: () => void;
   skeletonCount?: number;
 };
-
-export const pollHref = (id: string) => `/votacoes/${id}`;
 
 /** Uma coluna em mobile, duas em desktop; os cards de cada linha ficam com a mesma altura. */
 const gridSx = {
@@ -30,6 +32,8 @@ const gridSx = {
 /** Lista de votações com estados de carregamento, erro e vazio. */
 export function CampusVoicePollList({
   polls,
+  variant = 'user',
+  emptyDescription = 'Quando a Direção abrir uma votação, vais encontrá-la aqui.',
   loading = false,
   error = false,
   onRetry,
@@ -58,7 +62,7 @@ export function CampusVoicePollList({
       <CampusVoiceEmptyState
         icon={<HowToVoteOutlined />}
         title="Não há votações"
-        description="Quando a Direção abrir uma votação, vais encontrá-la aqui."
+        description={emptyDescription}
       />
     );
   }
@@ -73,7 +77,7 @@ export function CampusVoicePollList({
             closesAt={poll.closesAt}
             status={poll.status}
             voted={poll.userOptionId !== null}
-            href={pollHref(poll.id)}
+            href={ROUTES[variant].poll(poll.id)}
           />
         </li>
       ))}

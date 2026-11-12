@@ -1,6 +1,7 @@
 import Stack, { type StackProps } from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import EditOutlined from '@mui/icons-material/EditOutlined';
+import type { ReactNode } from 'react';
 import { CampusVoiceAvatar } from '../CampusVoiceAvatar';
 import { CampusVoiceSecondaryBtn } from '../CampusVoiceSecondaryBtn';
 
@@ -13,6 +14,8 @@ export type CampusVoiceProfileHeaderProps = Omit<StackProps, 'children'> & {
   onEdit?: () => void;
   /** Mostra o botão "Editar conta". Escondido no próprio ecrã de edição. */
   showEditButton?: boolean;
+  /** Ex.: `CampusVoiceRoleChip` no perfil da administração. */
+  badge?: ReactNode;
 };
 
 /** Avatar, nome, email e (opcionalmente) botão "Editar conta". */
@@ -23,6 +26,7 @@ export function CampusVoiceProfileHeader({
   editHref,
   onEdit,
   showEditButton = true,
+  badge,
   sx,
   ...rest
 }: CampusVoiceProfileHeaderProps) {
@@ -41,6 +45,7 @@ export function CampusVoiceProfileHeader({
           {email}
         </Typography>
       </div>
+      {badge}
       {showEditButton && (
         <CampusVoiceSecondaryBtn startIcon={<EditOutlined />} href={editHref} onClick={onEdit}>
           Editar conta

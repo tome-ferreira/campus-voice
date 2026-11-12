@@ -4,7 +4,7 @@ import Box from '@mui/material/Box';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { CampusVoicePageHeader, CampusVoicePollList, CampusVoiceSortSelect } from '@/components';
-import { POLL_SORT_OPTIONS, parseSortParam } from '@/lib/sortParams';
+import { POLL_SORT_OPTIONS, parseOptionParam } from '@/lib/listParams';
 import { useAsync } from '@/lib/useAsync';
 import { pollsService } from '@/services';
 import type { PollSort } from '@/types';
@@ -13,7 +13,7 @@ function PollsContent() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const sort = parseSortParam(searchParams.get('sort'), POLL_SORT_OPTIONS);
+  const sort = parseOptionParam(searchParams.get('sort'), POLL_SORT_OPTIONS);
   const polls = useAsync(() => pollsService.list(sort), sort);
 
   const changeSort = (value: PollSort) => {

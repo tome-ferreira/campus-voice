@@ -7,28 +7,29 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Typography from '@mui/material/Typography';
-import AddRounded from '@mui/icons-material/AddRounded';
 import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
-import { NAV_ITEMS, getActiveNavValue } from '@/lib/navigation';
+import { getActiveNavValue, type NavConfig } from '@/lib/navigation';
 import { LAYOUT } from '@/theme/layout';
 import { CampusVoiceLogo } from '../CampusVoiceLogo';
 import { CampusVoicePrimaryBtn } from '../CampusVoicePrimaryBtn';
 
-/** Navegação lateral fixa (só em desktop, `md`+). Mesmos itens da bottom nav. */
-export function CampusVoiceSideNav() {
+export type CampusVoiceSideNavProps = NavConfig;
+
+/** Navegação lateral fixa (só em desktop, `md`+). Mesmos itens da bottom nav, mais a ação principal. */
+export function CampusVoiceSideNav(props: CampusVoiceSideNavProps) {
   return (
-    <Suspense fallback={<SideNavPanel active={null} />}>
-      <SideNavWithActiveRoute />
+    <Suspense fallback={<SideNavPanel active={null} {...props} />}>
+      <SideNavWithActiveRoute {...props} />
     </Suspense>
   );
 }
 
-function SideNavWithActiveRoute() {
-  return <SideNavPanel active={getActiveNavValue(usePathname())} />;
+function SideNavWithActiveRoute(props: CampusVoiceSideNavProps) {
+  return <SideNavPanel active={getActiveNavValue(props.items, usePathname())} {...props} />;
 }
 
-function SideNavPanel({ active }: { active: string | null }) {
+function SideNavPanel({ active, items, homeHref, primaryAction, areaLabel }: CampusVoiceSideNavProps & { active: string | null }) {
   return (
     <Box
       component="nav"
@@ -52,21 +53,30 @@ function SideNavPanel({ active }: { active: string | null }) {
     >
       <Box
         component={NextLink}
-        href="/"
+        href={homeHref}
         sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1, color: 'text.primary', textDecoration: 'none' }}
       >
         <CampusVoiceLogo size={40} />
-        <Typography variant="h5" component="span" sx={{ fontWeight: 700 }}>
-          CampusVoice
-        </Typography>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="h5" component="span" sx={{ fontWeight: 700, display: 'block' }}>
+            CampusVoice
+          </Typography>
+          {areaLabel && (
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600 }}>
+              {areaLabel}
+            </Typography>
+          )}
+        </Box>
       </Box>
 
-      <CampusVoicePrimaryBtn href="/sugestoes/nova" startIcon={<AddRounded />} size="medium" fullWidth>
-        Nova sugestão
-      </CampusVoicePrimaryBtn>
+      {primaryAction && (
+        <CampusVoicePrimaryBtn href={primaryAction.href} startIcon={primaryAction.icon} size="medium" fullWidth>
+          {primaryAction.label}
+        </CampusVoicePrimaryBtn>
+      )}
 
       <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-        {NAV_ITEMS.map((item) => {
+        {items.map((item) => {
           const selected = active === item.value;
           return (
             <ListItemButton

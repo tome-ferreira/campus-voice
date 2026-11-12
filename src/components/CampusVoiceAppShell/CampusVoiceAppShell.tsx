@@ -1,15 +1,22 @@
+'use client';
+
 import Box, { type BoxProps } from '@mui/material/Box';
+import { NAV_CONFIGS } from '@/lib/navigation';
+import type { AppArea } from '@/lib/routes';
 import { LAYOUT } from '@/theme/layout';
 import { CampusVoiceBottomNav } from '../CampusVoiceBottomNav';
 import { CampusVoiceSideNav } from '../CampusVoiceSideNav';
 
-export type CampusVoiceAppShellProps = BoxProps;
+export type CampusVoiceAppShellProps = BoxProps & {
+  /** Escolhe a navegação: utilizador (Início / Votações / Perfil) ou administração. */
+  variant?: AppArea;
+};
 
-
-export function CampusVoiceAppShell({ children, sx, ...rest }: CampusVoiceAppShellProps) {
+export function CampusVoiceAppShell({ variant = 'user', children, sx, ...rest }: CampusVoiceAppShellProps) {
+  const nav = NAV_CONFIGS[variant];
   return (
     <>
-      <CampusVoiceSideNav />
+      <CampusVoiceSideNav {...nav} />
       <Box sx={{ pl: { md: `${LAYOUT.sideNavWidth}px` } }}>
         <Box
           component="main"
@@ -32,7 +39,7 @@ export function CampusVoiceAppShell({ children, sx, ...rest }: CampusVoiceAppShe
           {children}
         </Box>
       </Box>
-      <CampusVoiceBottomNav />
+      <CampusVoiceBottomNav items={nav.items} />
     </>
   );
 }

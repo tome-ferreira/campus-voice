@@ -28,5 +28,8 @@ export const ROUTES = {
   },
 } as const;
 
+/** Query string com que o detalhe da administração volta à lista depois de apagar uma sugestão (mostra o Snackbar). */
+export const SUGGESTION_DELETED_PARAM = 'deleted';
+
 /** Para onde vai cada papel depois do login (e quando abre a área do outro papel). */
 export const homeHrefForRole = (role: UserRole) => ROUTES[role].home;
