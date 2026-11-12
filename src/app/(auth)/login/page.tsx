@@ -14,6 +14,7 @@ import {
   CampusVoiceTextField,
   CampusVoiceTextLink,
 } from '@/components';
+import { homeHrefForRole } from '@/lib/routes';
 import { loginSchema, type LoginFormValues } from '@/lib/validation';
 import { ServiceError, authService, getErrorMessage } from '@/services';
 
@@ -32,8 +33,8 @@ export default function LoginPage() {
   const onSubmit = async (values: LoginFormValues) => {
     setFormError(null);
     try {
-      await authService.login(values);
-      router.replace('/');
+      const user = await authService.login(values);
+      router.replace(homeHrefForRole(user.role));
     } catch (error) {
       if (error instanceof ServiceError && error.code === 'EMAIL_NOT_CONFIRMED') {
         router.push('/confirmar-email');

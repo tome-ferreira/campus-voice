@@ -1,6 +1,6 @@
 import { CampusVoiceEmptyState, CampusVoicePageHeader, CampusVoicePrimaryBtn } from '@/components';
 
-/** Mostrado quando uma sugestão ou votação não existe (`notFound()`). */
+
 export default function MainNotFound() {
   return (
     <>

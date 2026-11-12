@@ -4,11 +4,23 @@
  * para que o estado sobreviva a um refresh. Quando o backend existir,
  * este ficheiro deixa de ser usado.
  */
-import { DEMO_USER_ID, mockComments, mockPasswords, mockPollTotals, mockPolls, mockSuggestions, mockUsers } from '@/mocks';
-import type { Comment, Poll, Suggestion, User } from '@/types';
-import { ServiceError } from './errors';
+import {
+  mockComments,
+  mockPasswords,
+  mockPollVotes,
+  mockPolls,
+  mockSuggestionVotes,
+  mockSuggestions,
+  mockUsers,
+  type CommentRecord,
+  type PollRecord,
+  type SuggestionRecord,
+} from '@/mocks';
+import type { PollVote, SuggestionVote, User } from '@/types';
+import { ForbiddenError, ServiceError } from './errors';
 
-const DB_KEY = 'campusvoice.db.v1';
+// v2: registos normalizados + papéis. Dados guardados com a versão anterior são descartados.
+const DB_KEY = 'campusvoice.db.v2';
 const SESSION_KEY = 'campusvoice.session';
 const PENDING_EMAIL_KEY = 'campusvoice.pendingEmail';
 
@@ -22,36 +34,23 @@ interface AccountRecord {
 
 interface MockDb {
   accounts: AccountRecord[];
-  suggestions: Suggestion[];
-  comments: Record<string, Comment[]>;
-  polls: Poll[];
-  pollTotals: Record<string, number>;
-  /** Votos por utilizador: `userId -> suggestionId -> 'up' | 'down'` */
-  suggestionVotes: Record<string, Record<string, 'up' | 'down'>>;
-  /** Votos por utilizador: `userId -> pollId -> optionId` */
-  pollVotes: Record<string, Record<string, string>>;
+  suggestions: SuggestionRecord[];
+  comments: CommentRecord[];
+  polls: PollRecord[];
+  suggestionVotes: SuggestionVote[];
+  /** Votos secretos: nunca saem desta camada, só as contagens. */
+  pollVotes: PollVote[];
 }
 
-const createInitialDb = (): MockDb => {
-  const suggestionVotes: MockDb['suggestionVotes'] = { [DEMO_USER_ID]: {} };
-  for (const s of mockSuggestions) {
-    if (s.userVote) suggestionVotes[DEMO_USER_ID][s.id] = s.userVote;
-  }
-  const pollVotes: MockDb['pollVotes'] = { [DEMO_USER_ID]: {} };
-  for (const p of mockPolls) {
-    if (p.userOptionId) pollVotes[DEMO_USER_ID][p.id] = p.userOptionId;
-  }
-
-  return structuredClone({
+const createInitialDb = (): MockDb =>
+  structuredClone({
     accounts: mockUsers.map((user) => ({ user, password: mockPasswords[user.email], emailConfirmed: true })),
     suggestions: mockSuggestions,
     comments: mockComments,
     polls: mockPolls,
-    pollTotals: mockPollTotals,
-    suggestionVotes,
-    pollVotes,
+    suggestionVotes: mockSuggestionVotes,
+    pollVotes: mockPollVotes,
   });
-};
 
 const isBrowser = () => typeof window !== 'undefined';
 
@@ -115,10 +114,15 @@ export const session = {
   setPendingEmail: (email: string | null) => safeStorage.set(PENDING_EMAIL_KEY, email),
 };
 
+/** Conta com sessão iniciada, sem efeitos secundários (`null` se não houver). Usado pelos guards. */
+export const findCurrentAccount = (): AccountRecord | null => {
+  const userId = session.getUserId();
+  return (userId && getDb().accounts.find((a) => a.user.id === userId)) || null;
+};
+
 /** Devolve a conta com sessão iniciada ou lança `UNAUTHENTICATED`. */
 export const requireCurrentAccount = (): AccountRecord => {
-  const userId = session.getUserId();
-  const account = userId ? getDb().accounts.find((a) => a.user.id === userId) : undefined;
+  const account = findCurrentAccount();
   if (!account) {
     session.setUserId(null);
     throw new ServiceError('UNAUTHENTICATED', 'A tua sessão terminou. Inicia sessão novamente.');
@@ -128,3 +132,81 @@ export const requireCurrentAccount = (): AccountRecord => {
 
 /** Devolve o utilizador com sessão iniciada ou lança `UNAUTHENTICATED`. */
 export const requireCurrentUser = (): User => requireCurrentAccount().user;
+
+/** Só administradores. Lança `ForbiddenError` caso contrário (como o backend fará com um 403). */
+export const requireAdmin = (): User => {
+  const user = requireCurrentUser();
+  if (user.role !== 'admin') throw new ForbiddenError('Esta ação está reservada à administração.');
+  return user;
+};
+
+/** Só utilizadores comuns: a administração modera, não publica, não vota nem comenta. */
+export const requireRegularUser = (message: string): User => {
+  const user = requireCurrentUser();
+  if (user.role !== 'user') throw new ForbiddenError(message);
+  return user;
+};
+
+/* ---------- Joins ---------- */
+
+const REMOVED_USER: Omit<User, 'id'> = {
+  firstName: 'Utilizador',
+  lastName: 'removido',
+  email: '',
+  role: 'user',
+  isProtected: false,
+};
+
+/** Autor de um registo. Com as cascatas não devia faltar, mas nunca rebenta a UI. */
+export const getUserById = (id: string): User => {
+  const account = getDb().accounts.find((a) => a.user.id === id);
+  return structuredClone(account?.user ?? { id, ...REMOVED_USER });
+};
+
+/* ---------- Regras de cascata (as mesmas que o backend vai aplicar) ---------- */
+
+/** Ids do comentário e de todas as respostas descendentes (recursivamente). */
+export const collectCommentSubtree = (commentId: string): Set<string> => {
+  const ids = new Set([commentId]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const comment of getDb().comments) {
+      if (comment.parentId && ids.has(comment.parentId) && !ids.has(comment.id)) {
+        ids.add(comment.id);
+        grew = true;
+      }
+    }
+  }
+  return ids;
+};
+
+/** Apaga comentários e todas as suas respostas. Devolve quantos registos foram apagados. */
+export const deleteCommentsCascade = (commentIds: Iterable<string>): number => {
+  const database = getDb();
+  const doomed = new Set<string>();
+  for (const id of commentIds) collectCommentSubtree(id).forEach((c) => doomed.add(c));
+  database.comments = database.comments.filter((c) => !doomed.has(c.id));
+  return doomed.size;
+};
+
+/** Apaga a sugestão, todos os seus comentários (e respostas) e todos os seus votos. */
+export const deleteSuggestionCascade = (suggestionId: string) => {
+  const database = getDb();
+  database.comments = database.comments.filter((c) => c.suggestionId !== suggestionId);
+  database.suggestionVotes = database.suggestionVotes.filter((v) => v.suggestionId !== suggestionId);
+  database.suggestions = database.suggestions.filter((s) => s.id !== suggestionId);
+};
+
+/**
+ * Apaga o utilizador e: as suas sugestões (com a cascata acima), os seus comentários (com as respostas,
+ * mesmo de outros utilizadores), os seus votos em sugestões e os seus votos em votações.
+ */
+export const deleteUserCascade = (userId: string) => {
+  const database = getDb();
+  database.suggestions.filter((s) => s.authorId === userId).forEach((s) => deleteSuggestionCascade(s.id));
+  deleteCommentsCascade(database.comments.filter((c) => c.authorId === userId).map((c) => c.id));
+  database.suggestionVotes = database.suggestionVotes.filter((v) => v.userId !== userId);
+  database.pollVotes = database.pollVotes.filter((v) => v.userId !== userId);
+  database.accounts = database.accounts.filter((a) => a.user.id !== userId);
+};
