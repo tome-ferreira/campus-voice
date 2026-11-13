@@ -3,7 +3,7 @@ import { CampusVoiceTextField, type CampusVoiceTextFieldProps } from '../CampusV
 
 export type CampusVoiceDateTimeFieldProps = Omit<CampusVoiceTextFieldProps, 'type'> & {
   /** Data/hora mínima aceite pelo seletor do browser. A validação a sério é feita com zod / pelo service. */
-  min?: Date;
+  minDateTime?: Date;
 };
 
 /**
@@ -11,7 +11,7 @@ export type CampusVoiceDateTimeFieldProps = Omit<CampusVoiceTextFieldProps, 'typ
  * O valor está no formato "AAAA-MM-DDTHH:mm" (hora local): converter com `lib/dateTime`.
  * Funciona controlado (`value`) ou com `{...register('campo')}`.
  */
-export function CampusVoiceDateTimeField({ min, slotProps, ...rest }: CampusVoiceDateTimeFieldProps) {
+export function CampusVoiceDateTimeField({ minDateTime, slotProps, ...rest }: CampusVoiceDateTimeFieldProps) {
   return (
     <CampusVoiceTextField
       type="datetime-local"
@@ -19,7 +19,7 @@ export function CampusVoiceDateTimeField({ min, slotProps, ...rest }: CampusVoic
         ...slotProps,
         // o input nativo mostra sempre "dd/mm/aaaa, --:--": a label fica sempre em cima
         inputLabel: { shrink: true, ...slotProps?.inputLabel },
-        htmlInput: { min: min ? toDateTimeLocalValue(min) : undefined, step: 60, ...slotProps?.htmlInput },
+        htmlInput: { min: minDateTime ? toDateTimeLocalValue(minDateTime) : undefined, step: 60, ...slotProps?.htmlInput },
       }}
       {...rest}
     />
