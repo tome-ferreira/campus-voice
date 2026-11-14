@@ -1,6 +1,13 @@
+import type { CurrentUser } from './user';
+
 export interface LoginInput {
   email: string;
   password: string;
+}
+
+export interface LoginResponse {
+  token: string;
+  user: CurrentUser;
 }
 
 export interface RegisterInput {
@@ -8,9 +15,5 @@ export interface RegisterInput {
   lastName: string;
   email: string;
   password: string;
-}
-
-export interface ConfirmEmailInput {
-  email: string;
-  code: string;
+  confirmPassword: string;
 }

@@ -1,5 +1,8 @@
 export type {
   User,
+  CurrentUser,
+  ManagedUser,
+  UserSummary,
   UserRole,
   UserRoleFilter,
   ListUsersParams,
@@ -11,11 +14,10 @@ export type {
   SuggestionSort,
   SuggestionStatus,
   SuggestionStatusFilter,
-  SuggestionVote,
   ListSuggestionsParams,
   VoteValue,
   NewSuggestionInput,
 } from './suggestion';
-export type { Comment } from './comment';
-export type { Poll, PollOption, PollSort, PollStatus, PollVote, CreatePollInput } from './poll';
-export type { LoginInput, RegisterInput, ConfirmEmailInput } from './auth';
+export type { Comment, CommentThread } from './comment';
+export type { Poll, PollOption, PollSort, PollStatus, CreatePollInput } from './poll';
+export type { LoginInput, LoginResponse, RegisterInput } from './auth';

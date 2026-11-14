@@ -3,18 +3,19 @@ import Typography from '@mui/material/Typography';
 import ArrowUpwardRounded from '@mui/icons-material/ArrowUpwardRounded';
 
 export type CampusVoiceScoreProps = Omit<BoxProps, 'children'> & {
-  score: number;
+  /** Pontuação já formatada pela API. */
+  scoreLabel: string;
   size?: 'small' | 'medium';
   orientation?: 'vertical' | 'horizontal';
 };
 
 /** Pontuação só de leitura (seta para cima + número), sem botões. Usada onde a administração vê os votos. */
-export function CampusVoiceScore({ score, size = 'medium', orientation = 'vertical', sx, ...rest }: CampusVoiceScoreProps) {
+export function CampusVoiceScore({ scoreLabel, size = 'medium', orientation = 'vertical', sx, ...rest }: CampusVoiceScoreProps) {
   const small = size === 'small';
   return (
     <Box
       role="img"
-      aria-label={`Pontuação: ${score}`}
+      aria-label={`Pontuação: ${scoreLabel}`}
       sx={[
         {
           display: 'flex',
@@ -36,7 +37,7 @@ export function CampusVoiceScore({ score, size = 'medium', orientation = 'vertic
         variant={small ? 'subtitle2' : 'h6'}
         sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'text.primary' }}
       >
-        {score}
+        {scoreLabel}
       </Typography>
     </Box>
   );

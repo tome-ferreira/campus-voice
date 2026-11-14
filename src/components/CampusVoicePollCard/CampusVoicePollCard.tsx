@@ -11,18 +11,26 @@ import { CampusVoiceStatusChip } from '../CampusVoiceStatusChip';
 
 export type CampusVoicePollCardProps = Omit<CardProps, 'title'> & {
   title: string;
-  /** ISO 8601 */
-  openedAt: string;
-  /** ISO 8601 */
-  closesAt: string;
+  openedAtLabel: string;
+  closesAtLabel: string;
   status: PollStatus;
+  statusLabel: string;
   /** O utilizador já votou? Mostra "Já votaste". */
   voted?: boolean;
   href: string;
 };
 
-/** Card clicável de uma votação: título + datas (ou "Fechada"). */
-export function CampusVoicePollCard({ title, openedAt, closesAt, status, voted = false, href, ...rest }: CampusVoicePollCardProps) {
+/** Card clicável de uma votação: título + datas (ou o estado, se estiver fechada). */
+export function CampusVoicePollCard({
+  title,
+  openedAtLabel,
+  closesAtLabel,
+  status,
+  statusLabel,
+  voted = false,
+  href,
+  ...rest
+}: CampusVoicePollCardProps) {
   const closed = status === 'closed';
   return (
     <Card component="article" {...rest}>
@@ -33,12 +41,12 @@ export function CampusVoicePollCard({ title, openedAt, closesAt, status, voted =
           </Typography>
           {closed ? (
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-              <CampusVoiceStatusChip status="closed" />
+              <CampusVoiceStatusChip status={status} label={statusLabel} />
               {voted && <Chip size="small" icon={<CheckRounded />} label="Votaste" variant="outlined" />}
             </Box>
           ) : (
             <>
-              <CampusVoiceDateRange openedAt={openedAt} closesAt={closesAt} />
+              <CampusVoiceDateRange openedAtLabel={openedAtLabel} closesAtLabel={closesAtLabel} />
               {voted && (
                 <Chip
                   size="small"

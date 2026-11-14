@@ -3,16 +3,16 @@ import type { UserRole } from '@/types';
 
 export type CampusVoiceRoleChipProps = Omit<ChipProps, 'label' | 'color'> & {
   role: UserRole;
+  /** "Admin" / "Utilizador" (vem da API) */
+  label: string;
 };
 
-export const ROLE_LABELS: Record<UserRole, string> = { admin: 'Admin', user: 'Utilizador' };
-
 /** Papel do utilizador: "Admin" (amarelo) / "Utilizador" (outlined). */
-export function CampusVoiceRoleChip({ role, size = 'small', ...rest }: CampusVoiceRoleChipProps) {
+export function CampusVoiceRoleChip({ role, label, size = 'small', ...rest }: CampusVoiceRoleChipProps) {
   const admin = role === 'admin';
   return (
     <Chip
-      label={ROLE_LABELS[role]}
+      label={label}
       color={admin ? 'primary' : 'default'}
       variant={admin ? 'filled' : 'outlined'}
       size={size}

@@ -3,8 +3,8 @@ import CheckRounded from '@mui/icons-material/CheckRounded';
 
 export type CampusVoiceSuccessBadgeProps = Omit<ChipProps, 'color' | 'icon'>;
 
-/** Badge pequeno verde com visto. Por defeito "Aplicada" (sugestões aplicadas). */
-export function CampusVoiceSuccessBadge({ label = 'Aplicada', size = 'small', sx, ...rest }: CampusVoiceSuccessBadgeProps) {
+/** Badge pequeno verde com visto (ex.: o `statusLabel` "Aplicada" de uma sugestão). */
+export function CampusVoiceSuccessBadge({ label, size = 'small', sx, ...rest }: CampusVoiceSuccessBadgeProps) {
   return (
     <Chip
       color="success"

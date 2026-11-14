@@ -3,7 +3,6 @@ import Box from '@mui/material/Box';
 import Card, { type CardProps } from '@mui/material/Card';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
-import type { SuggestionStatus } from '@/types';
 import { CampusVoiceCommentCount } from '../CampusVoiceCommentCount';
 import { CampusVoiceSuccessBadge } from '../CampusVoiceSuccessBadge';
 import { CampusVoiceUserMeta } from '../CampusVoiceUserMeta';
@@ -13,9 +12,14 @@ export type CampusVoiceSuggestionCardBaseProps = Omit<CardProps, 'title'> & {
   authorName: string;
   /** ISO 8601 */
   createdAt: string;
+  /** "Há 2 horas" (vem da API) */
+  createdAtLabel: string;
   preview: string;
   commentCount: number;
-  status: SuggestionStatus;
+  /** "21 comentários" (vem da API) */
+  commentCountLabel: string;
+  /** Texto do selo de sugestão aplicada ("Aplicada"), ou `null` se estiver em aberto. */
+  appliedBadge: string | null;
   /** Página de detalhe. O card inteiro é clicável. */
   href: string;
   /** Slot à esquerda: votos interativos (utilizador) ou só a pontuação (administração). */
@@ -30,9 +34,11 @@ export function CampusVoiceSuggestionCardBase({
   title,
   authorName,
   createdAt,
+  createdAtLabel,
   preview,
   commentCount,
-  status,
+  commentCountLabel,
+  appliedBadge,
   href,
   votes,
   sx,
@@ -59,7 +65,7 @@ export function CampusVoiceSuggestionCardBase({
       {votes}
 
       <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <CampusVoiceUserMeta name={authorName} createdAt={createdAt} size="small" />
+        <CampusVoiceUserMeta name={authorName} createdAt={createdAt} createdAtLabel={createdAtLabel} size="small" />
 
         <Typography variant="h5" component="h3">
           <Box
@@ -78,7 +84,7 @@ export function CampusVoiceSuggestionCardBase({
           </Box>
         </Typography>
 
-        {status === 'applied' && <CampusVoiceSuccessBadge />}
+        {appliedBadge && <CampusVoiceSuccessBadge label={appliedBadge} />}
 
         {preview && (
           <Typography
@@ -110,7 +116,7 @@ export function CampusVoiceSuggestionCardBase({
           >
             Continuar a ler
           </Typography>
-          <CampusVoiceCommentCount count={commentCount} href={`${href}#comentarios`} sx={[aboveCardOverlay, { mr: -1 }]} />
+          <CampusVoiceCommentCount count={commentCount} label={commentCountLabel} href={`${href}#comentarios`} sx={[aboveCardOverlay, { mr: -1 }]} />
         </Box>
       </Box>
     </Card>

@@ -4,14 +4,14 @@ import ChatBubbleOutlineRounded from '@mui/icons-material/ChatBubbleOutlineRound
 
 export type CampusVoiceCommentCountProps = Omit<BoxProps, 'children'> & {
   count: number;
+  /** "21 comentários" (vem da API), para leitores de ecrã. */
+  label: string;
   /** Se existir, o contador é um link (ex.: para os comentários da sugestão). */
   href?: string;
 };
 
-export const commentCountLabel = (count: number) => `${count} ${count === 1 ? 'comentário' : 'comentários'}`;
-
 /** Ícone de balão + número de comentários. */
-export function CampusVoiceCommentCount({ count, href, sx, ...rest }: CampusVoiceCommentCountProps) {
+export function CampusVoiceCommentCount({ count, label, href, sx, ...rest }: CampusVoiceCommentCountProps) {
   const content = (
     <>
       <ChatBubbleOutlineRounded fontSize="small" />
@@ -33,7 +33,7 @@ export function CampusVoiceCommentCount({ count, href, sx, ...rest }: CampusVoic
       <Box
         component={NextLink}
         href={href}
-        aria-label={commentCountLabel(count)}
+        aria-label={label}
         sx={[
           baseSx,
           {
@@ -53,7 +53,7 @@ export function CampusVoiceCommentCount({ count, href, sx, ...rest }: CampusVoic
   }
 
   return (
-    <Box aria-label={commentCountLabel(count)} role="img" sx={[baseSx, ...(Array.isArray(sx) ? sx : [sx])]} {...rest}>
+    <Box aria-label={label} role="img" sx={[baseSx, ...(Array.isArray(sx) ? sx : [sx])]} {...rest}>
       {content}
     </Box>
   );

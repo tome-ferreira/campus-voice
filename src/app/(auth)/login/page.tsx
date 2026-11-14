@@ -2,7 +2,6 @@
 
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -14,40 +13,36 @@ import {
   CampusVoiceTextField,
   CampusVoiceTextLink,
 } from '@/components';
+import { apiAlert, applyApiFieldErrors, type FormAlertState } from '@/lib/formErrors';
 import { homeHrefForRole } from '@/lib/routes';
-import { loginSchema, type LoginFormValues } from '@/lib/validation';
-import { ServiceError, authService, getErrorMessage } from '@/services';
+import { authService } from '@/services';
+import type { LoginInput } from '@/types';
 
 export default function LoginPage() {
   const router = useRouter();
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<FormAlertState | null>(null);
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
-  } = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
-  });
+  } = useForm<LoginInput>({ defaultValues: { email: '', password: '' } });
 
-  const onSubmit = async (values: LoginFormValues) => {
+  const onSubmit = async (values: LoginInput) => {
     setFormError(null);
     try {
       const user = await authService.login(values);
       router.replace(homeHrefForRole(user.role));
     } catch (error) {
-      if (error instanceof ServiceError && error.code === 'EMAIL_NOT_CONFIRMED') {
-        router.push('/confirmar-email');
-        return;
-      }
-      setFormError(getErrorMessage(error));
+      if (applyApiFieldErrors(error, setError)) return;
+      setFormError(apiAlert(error, 'Não foi possível iniciar sessão. Tenta novamente.'));
     }
   };
 
   return (
     <CampusVoiceAuthLayout title="Login">
       <Stack component="form" spacing={2.5} noValidate onSubmit={handleSubmit(onSubmit)}>
-        <CampusVoiceFormAlert message={formError} />
+        <CampusVoiceFormAlert message={formError?.message} severity={formError?.severity} />
 
         <CampusVoiceTextField
           label="Email"

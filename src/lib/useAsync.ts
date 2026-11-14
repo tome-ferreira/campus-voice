@@ -14,7 +14,7 @@ export interface UseAsyncResult<T> {
   loading: boolean;
   /** Volta a correr o loader (ex.: botão "Tentar novamente"). */
   reload: () => void;
-  /** Atualiza os dados localmente (atualizações otimistas). */
+  /** Substitui os dados (ex.: pelo objeto devolvido pela API depois de uma ação). */
   setData: (updater: (current: T) => T) => void;
 }
 

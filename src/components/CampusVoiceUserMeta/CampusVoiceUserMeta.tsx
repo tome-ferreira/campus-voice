@@ -1,18 +1,19 @@
 import Box, { type BoxProps } from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { formatRelativeTime } from '@/lib/formatRelativeTime';
 import { CampusVoiceAvatar } from '../CampusVoiceAvatar';
 
 export type CampusVoiceUserMetaProps = Omit<BoxProps, 'children'> & {
   name: string;
   /** ISO 8601 */
   createdAt: string;
+  /** "Há 2 horas" (vem da API) */
+  createdAtLabel: string;
   avatarUrl?: string;
   size?: 'small' | 'medium';
 };
 
 /** Avatar + nome do autor e, à direita, o tempo relativo ("Há 2 horas"). */
-export function CampusVoiceUserMeta({ name, createdAt, avatarUrl, size = 'medium', sx, ...rest }: CampusVoiceUserMetaProps) {
+export function CampusVoiceUserMeta({ name, createdAt, createdAtLabel, avatarUrl, size = 'medium', sx, ...rest }: CampusVoiceUserMetaProps) {
   const small = size === 'small';
   return (
     <Box
@@ -30,7 +31,7 @@ export function CampusVoiceUserMeta({ name, createdAt, avatarUrl, size = 'medium
         color="text.secondary"
         sx={{ flexShrink: 0 }}
       >
-        {formatRelativeTime(createdAt)}
+        {createdAtLabel}
       </Typography>
     </Box>
   );

@@ -18,35 +18,30 @@ import { useAsync } from '@/lib/useAsync';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useToast } from '@/lib/useToast';
 import { getErrorMessage, userService } from '@/services';
-import type { User, UserRole, UserRoleFilter } from '@/types';
+import type { ManagedUser, UserRole, UserRoleFilter } from '@/types';
 
-const ROLE_CHANGE: Record<'promote' | 'demote', { role: UserRole; title: string; confirm: string; text: string; done: string }> = {
+const ROLE_CHANGE: Record<'promote' | 'demote', { role: UserRole; title: string; confirm: string; text: string }> = {
   promote: {
     role: 'admin',
     title: 'Promover a admin?',
     confirm: 'Promover',
     text: 'passa a ter acesso à área de administração: modera sugestões e comentários, gere votações e utilizadores.',
-    done: 'Admin',
   },
   demote: {
     role: 'user',
     title: 'Despromover a utilizador?',
     confirm: 'Despromover',
     text: 'deixa de ter acesso à área de administração e passa a usar a app como utilizador comum.',
-    done: 'Utilizador',
   },
 };
-
-const fullName = (user: User) => `${user.firstName} ${user.lastName}`;
 
 export default function AdminUsersPage() {
   const [search, setSearch] = useState('');
   const [role, setRole] = useState<UserRoleFilter>('all');
   const query = useDebouncedValue(search.trim(), 300);
-  const me = useAsync(() => userService.getCurrentUser(), 'me');
   const users = useAsync(() => userService.list({ search: query, role }), `${query}|${role}`);
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set());
-  const [confirm, setConfirm] = useState<{ action: UserAction; user: User } | null>(null);
+  const [confirm, setConfirm] = useState<{ action: UserAction; user: ManagedUser } | null>(null);
   const toast = useToast();
 
   const setPending = (id: string, pending: boolean) =>
@@ -57,37 +52,31 @@ export default function AdminUsersPage() {
       return next;
     });
 
-  /** Altera já o papel na lista; repõe-no se o service falhar. */
-  const changeRole = async (user: User, action: 'promote' | 'demote') => {
-    const { role: nextRole, done } = ROLE_CHANGE[action];
-    users.setData((list) => list.map((u) => (u.id === user.id ? { ...u, role: nextRole } : u)));
+  /** Muda o papel e mostra o utilizador como a API o devolve. */
+  const changeRole = async (user: ManagedUser, action: 'promote' | 'demote') => {
     setPending(user.id, true);
     try {
-      const saved = await userService.setRole(user.id, nextRole);
-      users.setData((list) => list.map((u) => (u.id === user.id ? saved : u)));
-      toast.success(`Papel de ${fullName(user)} alterado para ${done}.`);
+      const saved = await userService.setRole(user.id, ROLE_CHANGE[action].role);
+      users.setData((list) => list.map((u) => (u.id === saved.id ? saved : u)));
+      toast.success(`Papel de ${saved.name} alterado para ${saved.roleLabel}.`);
     } catch (error) {
-      users.setData((list) => list.map((u) => (u.id === user.id ? user : u)));
       toast.error(getErrorMessage(error, 'Não foi possível alterar o papel. Tenta novamente.'));
     } finally {
       setPending(user.id, false);
     }
   };
 
-  /** Tira já o utilizador da lista; volta a pô-lo no mesmo sítio se o service falhar. */
-  const deleteUser = async (user: User) => {
-    const index = users.data?.findIndex((u) => u.id === user.id) ?? -1;
-    users.setData((list) => list.filter((u) => u.id !== user.id));
+  /** Depois de apagar, volta a pedir a lista à API. */
+  const deleteUser = async (user: ManagedUser) => {
+    setPending(user.id, true);
     try {
       await userService.delete(user.id);
-      toast.success(`Conta de ${fullName(user)} apagada.`);
+      users.reload();
+      toast.success(`Conta de ${user.name} apagada.`);
     } catch (error) {
-      users.setData((list) => {
-        const next = [...list];
-        next.splice(index < 0 ? next.length : index, 0, user);
-        return next;
-      });
       toast.error(getErrorMessage(error, 'Não foi possível apagar o utilizador. Tenta novamente.'));
+    } finally {
+      setPending(user.id, false);
     }
   };
 
@@ -135,7 +124,6 @@ export default function AdminUsersPage() {
 
       <CampusVoiceUserList
         users={users.data}
-        currentUserId={me.data?.id}
         onAction={(action, user) => setConfirm({ action, user })}
         pendingIds={pendingIds}
         loading={users.loading}
@@ -150,7 +138,7 @@ export default function AdminUsersPage() {
         onConfirm={runConfirmed}
         onClose={() => setConfirm(null)}
       >
-        {confirm && roleChange ? `${fullName(confirm.user)} ${roleChange.text}` : ''}
+        {confirm && roleChange ? `${confirm.user.name} ${roleChange.text}` : ''}
       </CampusVoiceModal>
 
       <CampusVoiceModal
@@ -162,7 +150,7 @@ export default function AdminUsersPage() {
         onClose={() => setConfirm(null)}
       >
         {confirm?.action === 'delete'
-          ? `Também vão ser apagados as sugestões, os comentários (com as respostas, mesmo de outras pessoas), os votos em sugestões e os votos em votações de ${fullName(confirm.user)}. Esta ação não pode ser desfeita.`
+          ? `Também vão ser apagados as sugestões, os comentários (com as respostas, mesmo de outras pessoas), os votos em sugestões e os votos em votações de ${confirm.user.name}. Esta ação não pode ser desfeita.`
           : ''}
       </CampusVoiceModal>
 

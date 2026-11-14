@@ -3,16 +3,12 @@
 import { useCallback, useState } from 'react';
 import { getErrorMessage, suggestionsService } from '@/services';
 import type { Suggestion, VoteValue } from '@/types';
-import { applySuggestionVote } from './suggestionVotes';
-
-type UpdateSuggestion = (id: string, update: (suggestion: Suggestion) => Suggestion) => void;
 
 /**
- * Votos em sugestões com atualização otimista e rollback se o service falhar.
- * @param suggestions sugestões atualmente no ecrã (para saber o estado anterior)
- * @param updateSuggestion atualiza uma sugestão no estado da página
+ * Votos em sugestões: envia o voto e substitui a sugestão pela que a API devolve (score e voto atualizados).
+ * @param replaceSuggestion põe a sugestão devolvida no estado da página
  */
-export function useSuggestionVoting(suggestions: Suggestion[] | undefined, updateSuggestion: UpdateSuggestion) {
+export function useSuggestionVoting(replaceSuggestion: (saved: Suggestion) => void) {
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
 
@@ -25,16 +21,11 @@ export function useSuggestionVoting(suggestions: Suggestion[] | undefined, updat
     });
 
   const vote = async (id: string, value: VoteValue) => {
-    const previous = suggestions?.find((s) => s.id === id);
-    if (!previous || pendingIds.has(id)) return;
-
-    updateSuggestion(id, (s) => applySuggestionVote(s, value));
+    if (pendingIds.has(id)) return;
     setPending(id, true);
     try {
-      const saved = await suggestionsService.vote(id, value);
-      updateSuggestion(id, (s) => ({ ...s, score: saved.score, userVote: saved.userVote }));
+      replaceSuggestion(await suggestionsService.vote(id, value));
     } catch (err) {
-      updateSuggestion(id, (s) => ({ ...s, score: previous.score, userVote: previous.userVote }));
       setError(getErrorMessage(err, 'Não foi possível guardar o teu voto. Tenta novamente.'));
     } finally {
       setPending(id, false);
@@ -45,3 +36,7 @@ export function useSuggestionVoting(suggestions: Suggestion[] | undefined, updat
 
   return { vote, pendingIds, error, clearError };
 }
+
+/** Substitui uma sugestão numa lista pela versão devolvida pela API. */
+export const replaceInList = (list: Suggestion[], saved: Suggestion) =>
+  list.map((s) => (s.id === saved.id ? saved : s));

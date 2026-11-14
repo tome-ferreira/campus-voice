@@ -5,13 +5,13 @@ import { useState, type ChangeEvent } from 'react';
 import { CampusVoiceTextField, type CampusVoiceTextFieldProps } from '../CampusVoiceTextField';
 
 export type CampusVoiceTextAreaProps = Omit<CampusVoiceTextFieldProps, 'multiline'> & {
-  /** Número máximo de caracteres; mostra o contador `x/max`. */
-  maxLength: number;
+  /** Mostra o contador de caracteres (o limite é validado pela API). */
+  showCount?: boolean;
 };
 
-/** Campo multilinha com contador de caracteres. Funciona controlado (`value`) ou com `register`. */
+/** Campo multilinha com contador de caracteres escritos. Funciona controlado (`value`) ou com `register`. */
 export function CampusVoiceTextArea({
-  maxLength,
+  showCount = true,
   value,
   defaultValue,
   onChange,
@@ -36,16 +36,16 @@ export function CampusVoiceTextArea({
       value={value}
       defaultValue={defaultValue}
       onChange={handleChange}
-      error={Boolean(errorMessage) || length > maxLength}
+      error={Boolean(errorMessage)}
       helperText={
         <Box component="span" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
           <span>{errorMessage ?? helperText}</span>
           <Box component="span" aria-live="polite" sx={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
-            {length}/{maxLength}
+            {showCount && length}
           </Box>
         </Box>
       }
-      slotProps={{ ...slotProps, htmlInput: { maxLength } }}
+      slotProps={slotProps}
       {...rest}
     />
   );

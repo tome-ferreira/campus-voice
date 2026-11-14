@@ -2,13 +2,18 @@ export type PollStatus = 'open' | 'closed';
 
 export type PollSort = 'closingSoon' | 'newest';
 
+/** Os campos de resultados só vêm quando podem ser mostrados (contagens só para a administração). */
 export interface PollOption {
   id: string;
   label: string;
-  /** Número de votos nesta opção (só a contagem agregada: o voto é secreto). */
-  voteCount: number;
-  /** 0–100 */
-  percentage: number;
+  percentage?: number;
+  /** "45%" */
+  percentageLabel?: string;
+  voteCount?: number;
+  /** "12 votos" */
+  voteCountLabel?: string;
+  /** Opção mais votada (empates incluídos). */
+  isLeading?: boolean;
 }
 
 export interface Poll {
@@ -17,33 +22,34 @@ export interface Poll {
   description: string;
   /** ISO 8601 */
   openedAt: string;
-  /** ISO 8601. Fechar mais cedo = `closesAt` passa a ser agora; reabrir = nova data futura. */
+  /** "Abriu: 10/10/2026" / "Abre: ..." */
+  openedAtLabel: string;
+  /** ISO 8601 */
   closesAt: string;
-  /** Derivado das datas: `now >= closesAt ? 'closed' : 'open'`. */
+  /** "Fecha: 30/11/2026" / "Fechou: ..." */
+  closesAtLabel: string;
   status: PollStatus;
-  options: PollOption[];
-  totalVotes: number;
-  /** Opção escolhida pelo utilizador atual, ou `null` se ainda não votou. Nunca há dados sobre os votos dos outros. */
+  /** "Aberta" / "Fechada" */
+  statusLabel: string;
+  /** Opção escolhida pelo utilizador atual, ou `null`. */
   userOptionId: string | null;
-}
-
-/**
- * Voto de um utilizador numa votação. Existe só do lado do servidor (no protótipo, dentro da camada mock):
- * o voto é secreto e nenhum service devolve quem votou em quê.
- */
-export interface PollVote {
-  userId: string;
-  pollId: string;
-  optionId: string;
+  hasVoted: boolean;
+  /** Os resultados podem ser mostrados (e vêm nas opções)? */
+  resultsVisible: boolean;
+  options: PollOption[];
+  /** Só para a administração. */
+  totalVotes?: number;
+  totalVotesLabel?: string;
+  canVote: boolean;
+  canClose: boolean;
+  canReopen: boolean;
 }
 
 export interface CreatePollInput {
   title: string;
   description: string;
-  /** ISO 8601 */
+  /** ISO 8601 (ou vazio: a API devolve o erro) */
   openedAt: string;
-  /** ISO 8601, depois de `openedAt` e no futuro. */
   closesAt: string;
-  /** Labels das opções (2 a 10, sem vazias nem repetidas). */
   options: string[];
 }

@@ -6,23 +6,22 @@ import ArrowUpwardRounded from '@mui/icons-material/ArrowUpwardRounded';
 import type { VoteValue } from '@/types';
 import { CampusVoiceIconBtn } from '../CampusVoiceIconBtn';
 
-export const APPLIED_VOTES_REASON = 'Esta sugestão já foi aplicada';
-
 export type CampusVoiceVotesSectionProps = Omit<BoxProps, 'onChange'> & {
-  score: number;
+  /** Pontuação já formatada pela API. */
+  scoreLabel: string;
   userVote: VoteValue;
   /** Recebe o novo voto. Clicar no voto já ativo envia `null` (remove o voto). */
   onVote: (value: VoteValue) => void;
   size?: 'small' | 'medium';
   orientation?: 'vertical' | 'horizontal';
   disabled?: boolean;
-  /** Porque está desativado (ex.: sugestão aplicada). Aparece num tooltip e é anunciado aos leitores de ecrã. */
-  disabledReason?: string;
+  /** Porque está desativado (vem da API). Aparece num tooltip e é anunciado aos leitores de ecrã. */
+  disabledReason?: string | null;
 };
 
 /** Seta para cima, pontuação e seta para baixo. O voto ativo fica destacado a amarelo. */
 export function CampusVoiceVotesSection({
-  score,
+  scoreLabel,
   userVote,
   onVote,
   size = 'medium',
@@ -71,7 +70,7 @@ export function CampusVoiceVotesSection({
       </CampusVoiceIconBtn>
       <Typography
         component="span"
-        aria-label={`Pontuação: ${score}`}
+        aria-label={`Pontuação: ${scoreLabel}`}
         aria-live="polite"
         variant={size === 'small' ? 'subtitle2' : 'h6'}
         sx={{
@@ -82,7 +81,7 @@ export function CampusVoiceVotesSection({
           color: userVote ? 'text.primary' : 'text.secondary',
         }}
       >
-        {score}
+        {scoreLabel}
       </Typography>
       <CampusVoiceIconBtn
         aria-label={userVote === 'down' ? 'Remover voto contra' : 'Votar contra'}
