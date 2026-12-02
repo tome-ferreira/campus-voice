@@ -37,8 +37,8 @@ export default function LoginPage() {
     } catch (error) {
       if (
         error instanceof ApiError &&
-        error.message === 'Conta não confirmada. Tens de confirmar o teu email.'
-      ) {          
+        error.message === 'Conta não confirmada, tens de confirmar o teu email.'
+      ) { 
           router.replace('/confirmar-email');
           return;
         }
