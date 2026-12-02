@@ -33,6 +33,7 @@ export default function RegisterPage() {
     setFormAlert(null);
     try {
       await authService.register(values);
+      sessionStorage.setItem('user_email', values.email.trim().toLowerCase());
       router.replace('/confirmar-email');
     } catch (error) {
       if (applyApiFieldErrors(error, setError)) return;
