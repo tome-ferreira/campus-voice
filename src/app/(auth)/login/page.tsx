@@ -31,8 +31,8 @@ export default function LoginPage() {
   const onSubmit = async (values: LoginInput) => {
     setFormError(null);
     try {
-      const user = await authService.login(values);
       sessionStorage.setItem('user_email', values.email.trim().toLowerCase());
+      const user = await authService.login(values);
       router.replace(homeHrefForRole(user.role));
     } catch (error) {
       if (
