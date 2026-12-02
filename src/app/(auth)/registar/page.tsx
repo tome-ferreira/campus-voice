@@ -32,8 +32,8 @@ export default function RegisterPage() {
   const onSubmit = async (values: RegisterInput) => {
     setFormAlert(null);
     try {
-      await authService.register(values);
       sessionStorage.setItem('user_email', values.email.trim().toLowerCase());
+      await authService.register(values);
       router.replace('/confirmar-email');
     } catch (error) {
       if (applyApiFieldErrors(error, setError)) return;
