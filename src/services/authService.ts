@@ -18,10 +18,10 @@ export const authService = {
     }
   },
 
-  // TODO: a API responde 501 (ainda não implementados); os ecrãs mostram a mensagem devolvida.
   register: (input: RegisterInput) => api.post<void>('/auth/register', input),
   confirmEmail: (code: string) => api.post<void>('/auth/confirm-email', { code }),
-  resendCode: () => api.post<void>('/auth/resend-code'),
+  resendCode: (email: string) => api.post<void>('/auth/resend-code', { email }),
+  // Falta fazer
   requestPasswordReset: (email: string) => api.post<void>('/auth/forgot-password', { email }),
 
   /** Papel da sessão atual (`null` = sem sessão). Síncrono, para os guards de rota. */
