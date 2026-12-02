@@ -15,7 +15,6 @@ import {
 } from '@/components';
 import { apiAlert, applyApiFieldErrors, type FormAlertState } from '@/lib/formErrors';
 import { homeHrefForRole } from '@/lib/routes';
-import { authService } from '@/services';
 import { ApiError, authService } from '@/services';
 import type { LoginInput } from '@/types';
 
