@@ -40,7 +40,7 @@ export default function ConfirmEmailPage() {
     setResending(true);
     setFormAlert(null);
     try {
-      await authService.resendCode();
+      await authService.resendCode(sessionStorage.getItem('user_email') ?? '');
     } catch (error) {
       setFormAlert(apiAlert(error, 'Não foi possível reenviar o código. Tenta novamente.'));
     } finally {
