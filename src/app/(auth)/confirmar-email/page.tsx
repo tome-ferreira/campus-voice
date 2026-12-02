@@ -13,14 +13,13 @@ import {
 import { apiAlert, type FormAlertState } from '@/lib/formErrors';
 import { ApiError, authService } from '@/services';
 
-// TODO: a API responde 501 (confirmação e reenvio ainda não implementados). O ecrã mostra a mensagem devolvida.
 export default function ConfirmEmailPage() {
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | undefined>();
   const [formAlert, setFormAlert] = useState<FormAlertState | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
-
+  
   const confirm = async (value: string) => {
     if (submitting) return;
     setCodeError(undefined);
