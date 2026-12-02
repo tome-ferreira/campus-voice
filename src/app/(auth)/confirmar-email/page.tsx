@@ -12,8 +12,10 @@ import {
 } from '@/components';
 import { apiAlert, type FormAlertState } from '@/lib/formErrors';
 import { ApiError, authService } from '@/services';
+import { useRouter } from 'next/navigation';
 
 export default function ConfirmEmailPage() {
+  const router = useRouter();
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | undefined>();
   const [formAlert, setFormAlert] = useState<FormAlertState | null>(null);
@@ -27,6 +29,8 @@ export default function ConfirmEmailPage() {
     setSubmitting(true);
     try {
       await authService.confirmEmail(value);
+      sessionStorage.removeItem('user_email');
+      router.replace('/login');
     } catch (error) {
       if (error instanceof ApiError && error.errors.code) setCodeError(error.errors.code);
       else setFormAlert(apiAlert(error, 'Não foi possível confirmar o email. Tenta novamente.'));
@@ -40,7 +44,8 @@ export default function ConfirmEmailPage() {
     setResending(true);
     setFormAlert(null);
     try {
-      await authService.resendCode(sessionStorage.getItem('user_email') ?? '');
+      const email = sessionStorage.getItem('user_email');
+      await authService.resendCode(email ?? '');
     } catch (error) {
       setFormAlert(apiAlert(error, 'Não foi possível reenviar o código. Tenta novamente.'));
     } finally {
