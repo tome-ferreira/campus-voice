@@ -15,7 +15,7 @@ import {
 } from '@/components';
 import { apiAlert, applyApiFieldErrors, type FormAlertState } from '@/lib/formErrors';
 import { homeHrefForRole } from '@/lib/routes';
-import { authService } from '@/services';
+import { ApiError, authService } from '@/services';
 import type { LoginInput } from '@/types';
 
 export default function LoginPage() {
@@ -31,9 +31,17 @@ export default function LoginPage() {
   const onSubmit = async (values: LoginInput) => {
     setFormError(null);
     try {
+      sessionStorage.setItem('user_email', values.email.trim().toLowerCase());
       const user = await authService.login(values);
       router.replace(homeHrefForRole(user.role));
     } catch (error) {
+      if (
+        error instanceof ApiError &&
+        error.message === 'Conta não confirmada, tens de confirmar o teu email.'
+      ) { 
+          router.replace('/confirmar-email');
+          return;
+        }
       if (applyApiFieldErrors(error, setError)) return;
       setFormError(apiAlert(error, 'Não foi possível iniciar sessão. Tenta novamente.'));
     }

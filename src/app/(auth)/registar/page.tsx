@@ -2,6 +2,7 @@
 
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import {
@@ -16,8 +17,8 @@ import { apiAlert, applyApiFieldErrors, type FormAlertState } from '@/lib/formEr
 import { authService } from '@/services';
 import type { RegisterInput } from '@/types';
 
-// TODO: a API responde 501 (registo ainda não implementado). Quando existir, seguir para /confirmar-email.
 export default function RegisterPage() {
+  const router = useRouter();
   const [formAlert, setFormAlert] = useState<FormAlertState | null>(null);
   const {
     register,
@@ -31,7 +32,9 @@ export default function RegisterPage() {
   const onSubmit = async (values: RegisterInput) => {
     setFormAlert(null);
     try {
+      sessionStorage.setItem('user_email', values.email.trim().toLowerCase());
       await authService.register(values);
+      router.replace('/confirmar-email');
     } catch (error) {
       if (applyApiFieldErrors(error, setError)) return;
       setFormAlert(apiAlert(error, 'Não foi possível criar a conta. Tenta novamente.'));

@@ -28,6 +28,8 @@ export interface CurrentUser extends User {
 /** Linha da lista de utilizadores da administração (`GET /users`). */
 export interface ManagedUser extends User {
   isCurrentUser: boolean;
+  /** `true` se a conta já confirmou o email. */
+  emailVerified: boolean;
   canChangeRole: boolean;
   canDelete: boolean;
   /** Porque estão bloqueadas as ações ("Conta protegida", ...), ou `null`. */

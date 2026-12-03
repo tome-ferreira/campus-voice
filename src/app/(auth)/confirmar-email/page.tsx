@@ -12,15 +12,16 @@ import {
 } from '@/components';
 import { apiAlert, type FormAlertState } from '@/lib/formErrors';
 import { ApiError, authService } from '@/services';
+import { useRouter } from 'next/navigation';
 
-// TODO: a API responde 501 (confirmação e reenvio ainda não implementados). O ecrã mostra a mensagem devolvida.
 export default function ConfirmEmailPage() {
+  const router = useRouter();
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | undefined>();
   const [formAlert, setFormAlert] = useState<FormAlertState | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
-
+  
   const confirm = async (value: string) => {
     if (submitting) return;
     setCodeError(undefined);
@@ -28,6 +29,8 @@ export default function ConfirmEmailPage() {
     setSubmitting(true);
     try {
       await authService.confirmEmail(value);
+      sessionStorage.removeItem('user_email');
+      router.replace('/login');
     } catch (error) {
       if (error instanceof ApiError && error.errors.code) setCodeError(error.errors.code);
       else setFormAlert(apiAlert(error, 'Não foi possível confirmar o email. Tenta novamente.'));
@@ -41,7 +44,8 @@ export default function ConfirmEmailPage() {
     setResending(true);
     setFormAlert(null);
     try {
-      await authService.resendCode();
+      const email = sessionStorage.getItem('user_email');
+      await authService.resendCode(email ?? '');
     } catch (error) {
       setFormAlert(apiAlert(error, 'Não foi possível reenviar o código. Tenta novamente.'));
     } finally {
