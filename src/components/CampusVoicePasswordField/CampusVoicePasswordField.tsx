@@ -10,7 +10,12 @@ import { CampusVoiceTextField, type CampusVoiceTextFieldProps } from '../CampusV
 export type CampusVoicePasswordFieldProps = Omit<CampusVoiceTextFieldProps, 'type'>;
 
 /** Campo de password com botão para mostrar/ocultar. */
-export function CampusVoicePasswordField({ slotProps, autoComplete = 'current-password', ...rest }: CampusVoicePasswordFieldProps) {
+export function CampusVoicePasswordField({
+  slotProps,
+  sx,
+  autoComplete = 'current-password',
+  ...rest
+}: CampusVoicePasswordFieldProps) {
   const [visible, setVisible] = useState(false);
 
   return (
@@ -20,6 +25,7 @@ export function CampusVoicePasswordField({ slotProps, autoComplete = 'current-pa
       slotProps={{
         ...slotProps,
         input: {
+          ...slotProps?.input,
           endAdornment: (
             <InputAdornment position="end">
               <CampusVoiceIconBtn
@@ -35,6 +41,12 @@ export function CampusVoicePasswordField({ slotProps, autoComplete = 'current-pa
           ),
         },
       }}
+      sx={[
+        ...(Array.isArray(sx) ? sx : [sx]),
+        {
+          '& input::-ms-reveal, & input::-ms-clear': { display: 'none' },
+        },
+      ]}
       {...rest}
     />
   );
