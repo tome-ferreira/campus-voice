@@ -2,6 +2,7 @@
 
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import {
@@ -12,36 +13,41 @@ import {
   CampusVoiceTextLink,
 } from '@/components';
 import { apiAlert, applyApiFieldErrors, type FormAlertState } from '@/lib/formErrors';
+import { PASSWORD_RESET_STORAGE_KEYS } from '@/lib/passwordResetSession';
 import { authService } from '@/services';
 
-/** Coluna que ocupa o resto do ecrã em mobile, com o botão (último filho, `mt: 'auto'`) colado ao fundo. */
+interface RequestPasswordResetValues {
+  email: string;
+}
+
 const columnSx = { flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 2.5 } as const;
 
-// TODO: a API responde 501 (recuperação ainda não implementada). Falta também o passo seguinte
-// (abrir o link ou inserir o código recebido e definir a nova password), que ainda não tem mockup.
 export default function PasswordResetPage() {
+  const router = useRouter();
   const [formAlert, setFormAlert] = useState<FormAlertState | null>(null);
   const {
     register,
     handleSubmit,
-    reset,
+    setValue,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<{ email: string }>({ defaultValues: { email: '' } });
+  } = useForm<RequestPasswordResetValues>({ defaultValues: { email: '' } });
 
-  // O Next mantém as páginas visitadas escondidas (<Activity>): ao sair, a página volta ao início.
-  useEffect(
-    () => () => {
-      reset();
-      setFormAlert(null);
-    },
-    [reset],
-  );
+  useEffect(() => {
+    const savedEmail = sessionStorage.getItem(PASSWORD_RESET_STORAGE_KEYS.email);
+    if (savedEmail) setValue('email', savedEmail);
+  }, [setValue]);
 
-  const onSubmit = async ({ email }: { email: string }) => {
+  const onSubmit = async ({ email }: RequestPasswordResetValues) => {
     setFormAlert(null);
+    const normalizedEmail = email.trim().toLowerCase();
+
     try {
-      await authService.requestPasswordReset(email);
+      const response = await authService.requestPasswordReset(normalizedEmail);
+      sessionStorage.setItem(PASSWORD_RESET_STORAGE_KEYS.email, normalizedEmail);
+      sessionStorage.setItem(PASSWORD_RESET_STORAGE_KEYS.message, response.message);
+      sessionStorage.removeItem(PASSWORD_RESET_STORAGE_KEYS.code);
+      router.push('/recuperar-password/codigo');
     } catch (error) {
       if (applyApiFieldErrors(error, setError)) return;
       setFormAlert(apiAlert(error, 'Não foi possível enviar o pedido. Tenta novamente.'));
@@ -50,8 +56,8 @@ export default function PasswordResetPage() {
 
   return (
     <CampusVoiceAuthLayout
-      title="Redefinir password"
-      description="Indica o email da tua conta e enviamos-te instruções para definires uma nova password."
+      title="Recuperar password"
+      description="Indica o email da tua conta e enviamos-te um código para recuperares a password."
     >
       <Box component="form" noValidate onSubmit={handleSubmit(onSubmit)} sx={columnSx}>
         <CampusVoiceFormAlert message={formAlert?.message} severity={formAlert?.severity} />
@@ -71,7 +77,7 @@ export default function PasswordResetPage() {
         </Typography>
 
         <CampusVoicePrimaryBtn type="submit" fullWidth loading={isSubmitting} sx={{ mt: 'auto' }}>
-          Confirmar
+          Enviar código
         </CampusVoicePrimaryBtn>
       </Box>
     </CampusVoiceAuthLayout>
