@@ -1,4 +1,4 @@
-import type { CurrentUser, LoginInput, LoginResponse, RegisterInput, UserRole } from '@/types';
+import type { CurrentUser, LoginInput, LoginResponse, PasswordResetInput, PasswordResetResponse, RegisterInput, UserRole, VerifyPasswordResetInput } from '@/types';
 import { api } from './apiClient';
 import { session } from './session';
 
@@ -21,8 +21,9 @@ export const authService = {
   register: (input: RegisterInput) => api.post<void>('/auth/register', input),
   confirmEmail: (code: string) => api.post<void>('/auth/confirm-email', { code }),
   resendCode: (email: string) => api.post<void>('/auth/resend-code', { email }),
-  // Falta fazer
-  requestPasswordReset: (email: string) => api.post<void>('/auth/forgot-password', { email }),
+  requestPasswordReset: (email: string) => api.post<PasswordResetResponse>('/auth/forgot-password', { email }),
+  verifyPasswordResetCode: (input: VerifyPasswordResetInput) => api.post<PasswordResetResponse>('/auth/verify-reset-code', input),
+  resetPassword: (input: PasswordResetInput) => api.post<PasswordResetResponse>('/auth/reset-password', input),
 
   /** Papel da sessão atual (`null` = sem sessão). Síncrono, para os guards de rota. */
   getSessionRole(): UserRole | null {
