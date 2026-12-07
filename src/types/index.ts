@@ -20,4 +20,4 @@ export type {
 } from './suggestion';
 export type { Comment, CommentThread } from './comment';
 export type { Poll, PollOption, PollSort, PollStatus, CreatePollInput } from './poll';
-export type { LoginInput, LoginResponse, RegisterInput } from './auth';
+export type {LoginInput, LoginResponse, RegisterInput, PasswordResetInput, VerifyPasswordResetInput,PasswordResetResponse } from './auth';
