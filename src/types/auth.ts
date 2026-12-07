@@ -17,3 +17,19 @@ export interface RegisterInput {
   password: string;
   confirmPassword: string;
 }
+
+export interface PasswordResetInput {
+  email: string;
+  code: string;
+  newPassword: string;
+  confirmNewPassword: string;
+}
+
+export interface VerifyPasswordResetInput {
+  email: string;
+  code: string;
+}
+
+export interface PasswordResetResponse {
+  message: string;
+}
