@@ -1,7 +1,7 @@
 import { ApiError } from './errors';
 import { session } from './session';
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 const NETWORK_ERROR = 'Não foi possível contactar o servidor. Verifica a ligação e tenta novamente.';
 const UNKNOWN_ERROR = 'Ocorreu um erro inesperado. Tenta novamente.';
@@ -21,7 +21,7 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
 
   let response: Response;
   try {
-    response = await fetch(`${BASE_URL}${path}`, {
+    response = await fetch(`${API_BASE_URL}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
