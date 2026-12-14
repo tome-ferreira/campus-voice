@@ -7,13 +7,15 @@ import Typography from '@mui/material/Typography';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
 import { notFound, useParams, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { io } from 'socket.io-client';
 import { ROUTES, SUGGESTION_DELETED_PARAM, type AppArea } from '@/lib/routes';
 import { useAsync } from '@/lib/useAsync';
 import { useSuggestionVoting } from '@/lib/useSuggestionVoting';
 import { useToast } from '@/lib/useToast';
 import { commentsService, getErrorMessage, isNotFound, suggestionsService } from '@/services';
-import type { Comment, Suggestion } from '@/types';
+import { session } from '@/services/session';
+import type { Comment, CommentThread, Suggestion } from '@/types';
 import { CampusVoiceCommentThread } from '../CampusVoiceCommentThread';
 import { CampusVoiceDangerBtn } from '../CampusVoiceDangerBtn';
 import { CampusVoiceDetailSkeleton } from '../CampusVoiceDetailSkeleton';
@@ -48,6 +50,33 @@ export function CampusVoiceSuggestionDetailView({ mode }: CampusVoiceSuggestionD
   const suggestion = useAsync(() => suggestionsService.getById(id), id);
   const thread = useAsync(() => commentsService.listBySuggestion(id), id);
   const voting = useSuggestionVoting((saved) => suggestion.setData(() => saved));
+
+  const sala = `suggestion:${id}:comments`;
+
+  // useEffect - hook do React - corre o código depois de o componente aparecer no ecrã
+  useEffect(() => {
+    const token = session.getToken(); // Token de sessao
+    
+    if (!token){
+      return;
+    }
+
+    // Liga ao servidor de sockets
+    const socket = io(process.env.NEXT_PUBLIC_API_URL, { auth: { token } });
+
+    // Quando a ligação estiver feita entra na sala dos comentarios da sugestao
+    socket.on('connect', () => {
+      socket.emit('entrar', `suggestion:${id}:comments`);
+    });
+
+    // Quando alguém comenta ou apaga um comentarios e enviado uma lista nova
+    socket.on('comments:updated', (novosComentarios) => {
+      thread.setData(() => novosComentarios);
+    });
+
+    // Ao sair da pagina desconecta do socket 
+    return () => {socket.disconnect();};
+  }, [sala]); // Ocorre quando a sala mudar
 
   if (isNotFound(suggestion.error)) notFound();
 
