@@ -6,11 +6,14 @@ import Typography from '@mui/material/Typography';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import LockOpenOutlined from '@mui/icons-material/LockOpenOutlined';
 import { notFound, useParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { io } from 'socket.io-client';
 import { fromDateTimeLocalValue } from '@/lib/dateTime';
 import type { AppArea } from '@/lib/routes';
 import { useAsync } from '@/lib/useAsync';
 import { useToast } from '@/lib/useToast';
+import { API_BASE_URL } from '@/services/apiClient';
+import { session } from '@/services/session';
 import { ApiError, getErrorMessage, isNotFound, pollsService } from '@/services';
 import type { Poll } from '@/types';
 import { CampusVoiceDangerBtn } from '../CampusVoiceDangerBtn';
@@ -46,6 +49,23 @@ export function CampusVoicePollDetailView({ mode }: CampusVoicePollDetailViewPro
   const { id } = useParams<{ id: string }>();
   const poll = useAsync(() => pollsService.getById(id), id);
   const toast = useToast();
+  const hasInitialData = poll.data !== undefined;
+
+  useEffect(() => {
+    if (!hasInitialData) return;
+    const token = session.getToken();
+    if (!token) return;
+
+    const socket = io(API_BASE_URL, { auth: { token } });
+    const joinPollRoom = () => socket.emit('entrar', `poll:${id}`);
+
+    socket.on('connect', joinPollRoom);
+    socket.on('poll:updated', (updatedPoll: Poll) => poll.setData(() => updatedPoll));
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [hasInitialData, id, poll.setData]);
 
   if (isNotFound(poll.error)) notFound();
 
