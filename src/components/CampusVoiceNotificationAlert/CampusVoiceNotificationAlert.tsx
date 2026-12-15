@@ -4,6 +4,8 @@ import NextLink from 'next/link';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import CloseRounded from '@mui/icons-material/CloseRounded';
 import Snackbar, { type SnackbarProps } from '@mui/material/Snackbar';
 import type { Notification } from '@/types';
 import { CampusVoiceNotificationIcon } from '../CampusVoiceNotificationIcon';
@@ -43,13 +45,18 @@ export function CampusVoiceNotificationAlert({
           severity="info"
           variant="outlined"
           icon={<CampusVoiceNotificationIcon type={notification.type} fontSize="inherit" />}
-          onClose={onClose}
+          // Com `action` a MUI não mostra o botão de fechar: vai junto com o "Ver"
           action={
-            href ? (
-              <Button component={NextLink} href={href} onClick={onOpen} size="small" color="inherit">
-                Ver
-              </Button>
-            ) : undefined
+            <>
+              {href && (
+                <Button component={NextLink} href={href} onClick={onOpen} size="small" color="inherit">
+                  Ver
+                </Button>
+              )}
+              <IconButton aria-label="Fechar" size="small" color="inherit" onClick={onClose}>
+                <CloseRounded fontSize="small" />
+              </IconButton>
+            </>
           }
           sx={{
             width: '100%',

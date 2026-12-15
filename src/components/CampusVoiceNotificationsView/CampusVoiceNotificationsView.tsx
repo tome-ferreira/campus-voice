@@ -28,7 +28,8 @@ export interface CampusVoiceNotificationsViewProps {
 /** Página de notificações partilhada por `/notificacoes` e `/admin/notificacoes`. */
 export function CampusVoiceNotificationsView({ mode }: CampusVoiceNotificationsViewProps) {
   const router = useRouter();
-  const { subscribe, setUnread } = useNotifications();
+  // A contagem vem do contexto: inclui as que chegam pelo socket com a página aberta
+  const { subscribe, setUnread, unreadCountLabel } = useNotifications();
   const list = useAsync(() => notificationsService.list());
   const { setData } = list;
   const [markingAll, setMarkingAll] = useState(false);
@@ -111,7 +112,7 @@ export function CampusVoiceNotificationsView({ mode }: CampusVoiceNotificationsV
       ) : (
         <>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }} aria-live="polite">
-            {data.unreadCountLabel}
+            {unreadCountLabel || data.unreadCountLabel}
           </Typography>
           <Stack component="ul" spacing={1.5} sx={{ listStyle: 'none', p: 0, m: 0 }}>
             {data.notifications.map((notification) => (

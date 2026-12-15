@@ -31,19 +31,24 @@ const NotificationsContext = createContext<NotificationsContextValue>({
 
 const ROLE_CHANGES: Notification['type'][] = ['role_promoted', 'role_demoted'];
 
+// Quando o papel muda, a app passa para o layout da outra área e este provider é montado de novo:
+// a notificação fica aqui para o alerta aparecer já na nova área.
+let pendingLatest: Notification | null = null;
+
 /**
  * Uma ligação ao socket para toda a área com sessão: a API entrega as notificações na sala do utilizador.
  * Usar dentro do `CampusVoiceAuthGuard` (sem sessão não liga).
  */
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [count, setCount] = useState<UnreadNotificationsCount>(NO_COUNT);
-  const [latest, setLatest] = useState<Notification | null>(null);
+  const [latest, setLatest] = useState<Notification | null>(() => pendingLatest);
   const listeners = useRef(new Set<NotificationListener>());
 
   useEffect(() => {
     const token = session.getToken();
     if (!token) return;
 
+    pendingLatest = null;
     let active = true;
     const loadCount = () =>
       notificationsService.unreadCount().then((c) => active && setCount(c), () => undefined);
@@ -57,6 +62,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       listeners.current.forEach((listener) => listener(event.notification));
       // O papel mudou: a sessão guardada passa a ter o novo e o guard muda de área
       if (ROLE_CHANGES.includes(event.notification.type)) {
+        pendingLatest = event.notification;
         userService.getCurrentUser().catch(() => undefined);
       }
     });
