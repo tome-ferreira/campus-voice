@@ -15,6 +15,7 @@ import { apiAlert, type FormAlertState } from '@/lib/formErrors';
 import {
   PASSWORD_RESET_STORAGE_KEYS,
   clearPasswordResetSession,
+  usePasswordResetValue,
 } from '@/lib/passwordResetSession';
 import { ApiError, authService } from '@/services';
 
@@ -25,23 +26,16 @@ export default function VerifyPasswordResetCodePage() {
 
 function VerifyPasswordResetCode() {
   const router = useRouter();
-  const [email, setEmail] = useState<string | null>(null);
-  const [requestMessage, setRequestMessage] = useState<string | null>(null);
+  const email = usePasswordResetValue(PASSWORD_RESET_STORAGE_KEYS.email);
+  const requestMessage = usePasswordResetValue(PASSWORD_RESET_STORAGE_KEYS.message) ?? null;
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string>();
   const [formAlert, setFormAlert] = useState<FormAlertState | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    const savedEmail = sessionStorage.getItem(PASSWORD_RESET_STORAGE_KEYS.email);
-    if (!savedEmail) {
-      router.replace('/recuperar-password');
-      return;
-    }
-
-    setEmail(savedEmail);
-    setRequestMessage(sessionStorage.getItem(PASSWORD_RESET_STORAGE_KEYS.message));
-  }, [router]);
+    if (email === null) router.replace('/recuperar-password');
+  }, [email, router]);
 
   const verifyCode = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

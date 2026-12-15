@@ -15,6 +15,7 @@ import { apiAlert, applyApiFieldErrors, type FormAlertState } from '@/lib/formEr
 import {
   PASSWORD_RESET_STORAGE_KEYS,
   clearPasswordResetSession,
+  usePasswordResetValue,
 } from '@/lib/passwordResetSession';
 import { ApiError, authService } from '@/services';
 
@@ -23,8 +24,6 @@ interface NewPasswordValues {
   confirmNewPassword: string;
 }
 
-const columnSx = { flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 2.5 } as const;
-
 export default function ResetPasswordPage() {
   const { bfcacheId } = useRouter();
   return <ResetPasswordForm key={bfcacheId} />;
@@ -32,7 +31,8 @@ export default function ResetPasswordPage() {
 
 function ResetPasswordForm() {
   const router = useRouter();
-  const [resetDetails, setResetDetails] = useState<{ email: string; code: string } | null>(null);
+  const email = usePasswordResetValue(PASSWORD_RESET_STORAGE_KEYS.email);
+  const code = usePasswordResetValue(PASSWORD_RESET_STORAGE_KEYS.code);
   const [formAlert, setFormAlert] = useState<FormAlertState | null>(null);
   const [requiresCodeVerification, setRequiresCodeVerification] = useState(false);
   const [complete, setComplete] = useState(false);
@@ -46,34 +46,24 @@ function ResetPasswordForm() {
   });
 
   useEffect(() => {
-    const email = sessionStorage.getItem(PASSWORD_RESET_STORAGE_KEYS.email);
-    const code = sessionStorage.getItem(PASSWORD_RESET_STORAGE_KEYS.code);
-
-    if (!email) {
-      router.replace('/recuperar-password');
-      return;
-    }
-    if (!code) {
-      router.replace('/recuperar-password/codigo');
-      return;
-    }
-
-    setResetDetails({ email, code });
-  }, [router]);
+    // Depois de concluir, a sessão de recuperação é limpa: não redirecionar
+    if (complete) return;
+    if (email === null) router.replace('/recuperar-password');
+    else if (code === null) router.replace('/recuperar-password/codigo');
+  }, [complete, email, code, router]);
 
   const onSubmit = async (values: NewPasswordValues) => {
-    if (!resetDetails) return;
+    if (!email || !code) return;
     setFormAlert(null);
     setRequiresCodeVerification(false);
 
     try {
-      const response = await authService.resetPassword({ ...resetDetails, ...values });
+      const response = await authService.resetPassword({ email, code, ...values });
       clearPasswordResetSession();
       setFormAlert({ message: response.message, severity: 'info' });
       setComplete(true);
     } catch (error) {
       if (error instanceof ApiError && error.errors.code) {
-        sessionStorage.removeItem(PASSWORD_RESET_STORAGE_KEYS.code);
         setFormAlert({ message: error.errors.code, severity: 'error' });
         setRequiresCodeVerification(true);
         return;
@@ -82,8 +72,6 @@ function ResetPasswordForm() {
       setFormAlert(apiAlert(error, 'Não foi possível redefinir a password. Tenta novamente.'));
     }
   };
-
-  if (!resetDetails) return null;
 
   if (complete) {
     return (
@@ -95,6 +83,8 @@ function ResetPasswordForm() {
       </CampusVoiceAuthLayout>
     );
   }
+
+  if (!email || !code) return null;
 
   return (
     <CampusVoiceAuthLayout
@@ -119,6 +109,8 @@ function ResetPasswordForm() {
 
         <CampusVoiceTextLink
           onClick={() => {
+            // O código guardado já não serve: é preciso validá-lo outra vez
+            if (requiresCodeVerification) sessionStorage.removeItem(PASSWORD_RESET_STORAGE_KEYS.code);
             router.push('/recuperar-password/codigo');
           }}
           sx={{ alignSelf: 'center' }}
