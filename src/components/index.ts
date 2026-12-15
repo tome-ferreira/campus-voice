@@ -23,6 +23,8 @@ export * from './CampusVoiceModal';
 export * from './CampusVoiceNotificationAlert';
 export * from './CampusVoiceNotificationBell';
 export * from './CampusVoiceNotificationIcon';
+export * from './CampusVoiceNotificationItem';
+export * from './CampusVoiceNotificationsView';
 export * from './CampusVoicePageHeader';
 export * from './CampusVoicePasswordField';
 export * from './CampusVoicePollCard';
