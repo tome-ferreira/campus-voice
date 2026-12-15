@@ -50,6 +50,7 @@ export function CampusVoicePollDetailView({ mode }: CampusVoicePollDetailViewPro
   const poll = useAsync(() => pollsService.getById(id), id);
   const toast = useToast();
   const hasInitialData = poll.data !== undefined;
+  const setPollData = poll.setData;
 
   useEffect(() => {
     if (!hasInitialData) return;
@@ -60,12 +61,12 @@ export function CampusVoicePollDetailView({ mode }: CampusVoicePollDetailViewPro
     const joinPollRoom = () => socket.emit('entrar', `poll:${id}`);
 
     socket.on('connect', joinPollRoom);
-    socket.on('poll:updated', (updatedPoll: Poll) => poll.setData(() => updatedPoll));
+    socket.on('poll:updated', (updatedPoll: Poll) => setPollData(() => updatedPoll));
 
     return () => {
       socket.disconnect();
     };
-  }, [hasInitialData, id, poll.setData]);
+  }, [hasInitialData, id, setPollData]);
 
   if (isNotFound(poll.error)) notFound();
 

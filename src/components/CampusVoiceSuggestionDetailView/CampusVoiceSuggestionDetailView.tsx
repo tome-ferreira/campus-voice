@@ -7,13 +7,14 @@ import Typography from '@mui/material/Typography';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
 import { notFound, useParams, useRouter } from 'next/navigation';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import { ROUTES, SUGGESTION_DELETED_PARAM, type AppArea } from '@/lib/routes';
 import { useAsync } from '@/lib/useAsync';
 import { useSuggestionVoting } from '@/lib/useSuggestionVoting';
 import { useToast } from '@/lib/useToast';
 import { commentsService, getErrorMessage, isNotFound, suggestionsService } from '@/services';
+import { API_BASE_URL } from '@/services/apiClient';
 import { session } from '@/services/session';
 import type { Comment, CommentThread, Suggestion } from '@/types';
 import { CampusVoiceCommentThread } from '../CampusVoiceCommentThread';
@@ -51,32 +52,43 @@ export function CampusVoiceSuggestionDetailView({ mode }: CampusVoiceSuggestionD
   const thread = useAsync(() => commentsService.listBySuggestion(id), id);
   const voting = useSuggestionVoting((saved) => suggestion.setData(() => saved));
 
-  const sala = `suggestion:${id}:comments`;
+  const setThreadData = thread.setData;
+  const setSuggestionData = suggestion.setData;
+  const reloadSuggestion = suggestion.reload;
 
   // useEffect - hook do React - corre o código depois de o componente aparecer no ecrã
   useEffect(() => {
     const token = session.getToken(); // Token de sessao
-    
-    if (!token){
+
+    if (!token) {
       return;
     }
 
     // Liga ao servidor de sockets
-    const socket = io(process.env.NEXT_PUBLIC_API_URL, { auth: { token } });
+    const socket = io(API_BASE_URL, { auth: { token } });
 
-    // Quando a ligação estiver feita entra na sala dos comentarios da sugestao
+    // Quando a ligação estiver feita (e em cada religação) entra na sala dos comentarios da sugestao
     socket.on('connect', () => {
       socket.emit('entrar', `suggestion:${id}:comments`);
     });
 
-    // Quando alguém comenta ou apaga um comentarios e enviado uma lista nova
-    socket.on('comments:updated', (novosComentarios) => {
-      thread.setData(() => novosComentarios);
+    // Quando alguém comenta, apaga um comentário ou a sugestão é aplicada, vem a conversa nova
+    socket.on('comments:updated', (novosComentarios: CommentThread) => {
+      setThreadData(() => novosComentarios);
+      // A sugestão também muda (contagem, estado "aplicada"): volta a pedi-la à API
+      suggestionsService.getById(id).then((s) => setSuggestionData(() => s), () => undefined);
     });
 
-    // Ao sair da pagina desconecta do socket 
-    return () => {socket.disconnect();};
-  }, [sala]); // Ocorre quando a sala mudar
+    // A sugestão foi apagada: recarregar dá 404 e mostra a página de "não encontrada"
+    socket.on('comments:removed', () => {
+      reloadSuggestion();
+    });
+
+    // Ao sair da pagina desconecta do socket
+    return () => {
+      socket.disconnect();
+    };
+  }, [id, setThreadData, setSuggestionData, reloadSuggestion]);
 
   if (isNotFound(suggestion.error)) notFound();
 
