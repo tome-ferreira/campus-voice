@@ -35,6 +35,7 @@ export * from './CampusVoicePrimaryBtn';
 export * from './CampusVoiceProfileHeader';
 export * from './CampusVoiceProfileHeaderSkeleton';
 export * from './CampusVoiceProfileView';
+export * from './CampusVoicePwaRegister';
 export * from './CampusVoiceRoleChip';
 export * from './CampusVoiceScore';
 export * from './CampusVoiceSecondaryBtn';

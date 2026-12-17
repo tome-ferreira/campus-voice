@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Campus Voice</title>
+  <rect width="512" height="512" rx="112" fill="#252422"/>
+  <g transform="translate(49.78 96.89) scale(7.1111)">
+      <circle cx="4.5" cy="6.5" r="2.5" fill="#F1AC2B"/>
+      <path d="M14 5 V10 H25 V3 H36 V10 H47 V3 H56" fill="none" stroke="#F1AC2B" stroke-width="4" stroke-linejoin="miter" stroke-linecap="butt"/>
+    </g><path d="M198.8 280.8 A63.0 63.0 0 1 0 198.8 365.2" fill="none" stroke="#FFFFFF" stroke-width="44" stroke-linecap="butt"/><polygon points="265.0,238.0 325.0,408.0 385.0,408.0 445.0,238.0 389.0,238.0 355.0,334.3 321.0,238.0" fill="#F1AC2B"/>
+</svg>
