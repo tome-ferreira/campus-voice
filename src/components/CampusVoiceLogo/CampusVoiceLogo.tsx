@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Box, { type BoxProps } from '@mui/material/Box';
 
 export type CampusVoiceLogoProps = Omit<BoxProps, 'children'> & {
@@ -5,34 +6,24 @@ export type CampusVoiceLogoProps = Omit<BoxProps, 'children'> & {
   size?: number;
 };
 
-/**
- * Placeholder do logo: quadrado amarelo com "CV".
- * TODO: substituir pelo logo definitivo (ex.: `<Image src="/logo.svg" />`) quando existir.
- */
+/** Logo do CampusVoice: símbolo `public/icon.svg`*/
 export function CampusVoiceLogo({ size = 72, sx, ...rest }: CampusVoiceLogoProps) {
   return (
     <Box
-      role="img"
-      aria-label="CampusVoice"
       sx={[
-        {
-          width: size,
-          height: size,
-          borderRadius: `${Math.round(size * 0.28)}px`,
-          bgcolor: 'primary.main',
-          color: 'primary.contrastText',
-          display: 'grid',
-          placeItems: 'center',
-          fontWeight: 700,
-          fontSize: size * 0.4,
-          letterSpacing: '-0.02em',
-          userSelect: 'none',
-        },
+        { width: size, height: size, flexShrink: 0 },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
       {...rest}
     >
-      CV
+      <Image
+        src="/icon.svg"
+        alt="CampusVoice"
+        width={size}
+        height={size}
+        loading="eager"
+        unoptimized
+      />
     </Box>
   );
 }
