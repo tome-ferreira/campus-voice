@@ -36,7 +36,7 @@ function BrandPanel() {
         color: 'primary.contrastText',
       }}
     >
-      <CampusVoiceLogo size={64} sx={{ bgcolor: 'secondary.main', color: 'primary.main' }} />
+      <CampusVoiceLogo size={64} />
       <div>
         <Typography variant="h1" component="p" sx={{ fontSize: '2.75rem', mb: 1.5 }}>
           CampusVoice
