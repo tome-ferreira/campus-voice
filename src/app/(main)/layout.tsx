@@ -1,9 +1,12 @@
 import { CampusVoiceAppShell, CampusVoiceAuthGuard } from '@/components';
+import { NotificationsProvider } from '@/lib/notifications';
 
 export default function MainLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <CampusVoiceAuthGuard requiredRole="user">
-      <CampusVoiceAppShell>{children}</CampusVoiceAppShell>
+      <NotificationsProvider>
+        <CampusVoiceAppShell>{children}</CampusVoiceAppShell>
+      </NotificationsProvider>
     </CampusVoiceAuthGuard>
   );
 }
