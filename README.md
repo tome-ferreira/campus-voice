@@ -1,36 +1,90 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CampusVoice
 
-## Getting Started
+CampusVoice é o protótipo web mobile-first da plataforma de participação da comunidade da ESTG/IPVC. Permite publicar sugestões, votar, comentar e participar em votações abertas pela Direção.
 
-First, run the development server:
+Este repositório contém apenas a interface Next.js. Os dados, regras de negócio, validações e textos formatados são fornecidos pela API do projeto [`campus-voice-api`](../campus-voice-api).
+
+## Tecnologias
+
+- Next.js 16 (App Router)
+- React 19
+- TypeScript
+- Material UI e Emotion
+- React Hook Form
+- Socket.IO Client
+
+## Pré-requisitos
+
+- Node.js 20 ou superior
+- npm
+- API do CampusVoice em execução
+- MongoDB configurado pela API
+
+## Instalação
+
+Na pasta deste projeto:
+
+```bash
+npm install
+cp .env.example .env.local
+```
+
+O ficheiro `.env.local` deve apontar para a API:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3001
+```
+
+## Executar localmente
+
+Primeiro, arranca a API na pasta `campus-voice-api`:
+
+```bash
+npm install
+npm start
+```
+
+Depois, nesta pasta:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+A aplicação fica disponível em [http://localhost:3000](http://localhost:3000) e a API em [http://localhost:3001](http://localhost:3001).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Utilizadores de teste
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Email | Password | Área |
+|---|---|---|
+| `ana.silva@ipvc.pt` | `password123` | Utilizador |
+| `admin@ipvc.pt` | `password123` | Administração |
 
-## Learn More
+Após iniciar sessão, cada utilizador é encaminhado para a sua área correspondente.
 
-To learn more about Next.js, take a look at the following resources:
+## Comandos
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Comando | Função |
+|---|---|
+| `npm run dev` | Inicia o servidor de desenvolvimento |
+| `npm run lint` | Executa o ESLint |
+| `npx tsc --noEmit` | Verifica os tipos TypeScript |
+| `npm run build` | Cria a versão de produção |
+| `npm start` | Serve a versão de produção |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Estrutura
 
-## Deploy on Vercel
+- `src/app`: rotas, layouts e páginas do App Router
+- `src/components`: componentes reutilizáveis com prefixo `CampusVoice`
+- `src/services`: cliente HTTP e serviços dos recursos da API
+- `src/types`: tipos das respostas da API
+- `src/lib`: autenticação, navegação, rotas e utilitários
+- `src/theme`: tema MUI, tipografia e tokens de cor
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Rotas principais
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Área | Rotas |
+|---|---|
+| Utilizador | `/`, `/sugestoes/nova`, `/sugestoes/[id]`, `/votacoes`, `/votacoes/[id]`, `/perfil` |
+| Administração | `/admin/sugestoes`, `/admin/votacoes`, `/admin/votacoes/nova`, `/admin/utilizadores`, `/admin/perfil` |
+
+Os detalhes dos endpoints, regras e formatos das respostas estão documentados em [`../campus-voice-api/API.md`](../campus-voice-api/API.md).
