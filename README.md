@@ -52,15 +52,6 @@ npm run dev
 
 A aplicação fica disponível em [http://localhost:3000](http://localhost:3000) e a API em [http://localhost:3001](http://localhost:3001).
 
-## Utilizadores de teste
-
-| Email | Password | Área |
-|---|---|---|
-| `ana.silva@ipvc.pt` | `password123` | Utilizador |
-| `admin@ipvc.pt` | `password123` | Administração |
-
-Após iniciar sessão, cada utilizador é encaminhado para a sua área correspondente.
-
 ## Comandos
 
 | Comando | Função |
