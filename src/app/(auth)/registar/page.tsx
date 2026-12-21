@@ -13,6 +13,7 @@ import {
   CampusVoiceTextField,
   CampusVoiceTextLink,
 } from '@/components';
+import { LOGIN_MESSAGE_STORAGE_KEY } from '@/lib/authOptions';
 import { apiAlert, applyApiFieldErrors, type FormAlertState } from '@/lib/formErrors';
 import { authService } from '@/services';
 import type { RegisterInput } from '@/types';
@@ -33,8 +34,14 @@ export default function RegisterPage() {
     setFormAlert(null);
     try {
       sessionStorage.setItem('user_email', values.email.trim().toLowerCase());
-      await authService.register(values);
-      router.replace('/confirmar-email');
+      const { message, requiresEmailConfirmation } = await authService.register(values);
+      if (requiresEmailConfirmation !== false) {
+        router.replace('/confirmar-email');
+        return;
+      }
+      // Conta já confirmada (servidor sem envio de emails): o login mostra a mensagem da API
+      sessionStorage.setItem(LOGIN_MESSAGE_STORAGE_KEY, message);
+      router.replace('/login');
     } catch (error) {
       if (applyApiFieldErrors(error, setError)) return;
       setFormAlert(apiAlert(error, 'Não foi possível criar a conta. Tenta novamente.'));

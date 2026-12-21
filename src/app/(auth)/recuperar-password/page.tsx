@@ -12,6 +12,7 @@ import {
   CampusVoiceTextField,
   CampusVoiceTextLink,
 } from '@/components';
+import { useRequireAuthOption } from '@/lib/authOptions';
 import { apiAlert, applyApiFieldErrors, type FormAlertState } from '@/lib/formErrors';
 import { PASSWORD_RESET_STORAGE_KEYS } from '@/lib/passwordResetSession';
 import { authService } from '@/services';
@@ -25,6 +26,7 @@ const columnSx = { flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 2
 export default function PasswordResetPage() {
   const router = useRouter();
   const [formAlert, setFormAlert] = useState<FormAlertState | null>(null);
+  useRequireAuthOption('canRecoverPassword');
   const {
     register,
     handleSubmit,

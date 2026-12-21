@@ -35,6 +35,10 @@ O ficheiro `.env.local` deve apontar para a API:
 NEXT_PUBLIC_API_URL=http://localhost:3001
 ```
 
+`NEXT_PUBLIC_API_URL` fica gravada no código durante o `npm run build`: ao mudá-la, é preciso voltar a fazer o build (no Render, *Clear build cache & deploy*).
+
+A confirmação de email e a recuperação de password só aparecem quando a API as tem ativas (`GET /auth/options`). Num servidor sem envio de emails (API com `EMAIL_CONFIRMATION_DISABLED=true`), o registo leva diretamente ao login e o link "Esqueceste-te da password?" não é mostrado. A app não precisa de nenhuma variável própria para isto.
+
 ## Executar localmente
 
 Primeiro, arranca a API na pasta `campus-voice-api`:

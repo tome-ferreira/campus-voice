@@ -29,4 +29,4 @@ export type {
   ReadNotificationResponse,
   NewNotificationEvent,
 } from './notification';
-export type {LoginInput, LoginResponse, RegisterInput, PasswordResetInput, VerifyPasswordResetInput,PasswordResetResponse } from './auth';
+export type {LoginInput, LoginResponse, RegisterInput, RegisterResponse, AuthOptions, PasswordResetInput, VerifyPasswordResetInput,PasswordResetResponse } from './auth';

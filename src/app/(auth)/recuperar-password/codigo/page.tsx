@@ -11,6 +11,7 @@ import {
   CampusVoicePrimaryBtn,
   CampusVoiceTextLink,
 } from '@/components';
+import { useRequireAuthOption } from '@/lib/authOptions';
 import { apiAlert, type FormAlertState } from '@/lib/formErrors';
 import {
   PASSWORD_RESET_STORAGE_KEYS,
@@ -32,6 +33,7 @@ function VerifyPasswordResetCode() {
   const [codeError, setCodeError] = useState<string>();
   const [formAlert, setFormAlert] = useState<FormAlertState | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  useRequireAuthOption('canRecoverPassword');
 
   useEffect(() => {
     if (email === null) router.replace('/recuperar-password');

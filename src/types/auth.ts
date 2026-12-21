@@ -18,6 +18,18 @@ export interface RegisterInput {
   confirmPassword: string;
 }
 
+/** `POST /auth/register`: com `requiresEmailConfirmation: false` a conta já está confirmada. */
+export interface RegisterResponse {
+  message: string;
+  requiresEmailConfirmation: boolean;
+}
+
+/** `GET /auth/options`: fluxos que dependem do envio de emails neste servidor. */
+export interface AuthOptions {
+  requiresEmailConfirmation: boolean;
+  canRecoverPassword: boolean;
+}
+
 export interface PasswordResetInput {
   email: string;
   code: string;

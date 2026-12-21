@@ -10,6 +10,7 @@ import {
   CampusVoicePrimaryBtn,
   CampusVoiceTextLink,
 } from '@/components';
+import { useRequireAuthOption } from '@/lib/authOptions';
 import { apiAlert, type FormAlertState } from '@/lib/formErrors';
 import { ApiError, authService } from '@/services';
 import { useRouter } from 'next/navigation';
@@ -21,6 +22,7 @@ export default function ConfirmEmailPage() {
   const [formAlert, setFormAlert] = useState<FormAlertState | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
+  useRequireAuthOption('requiresEmailConfirmation');
   
   const confirm = async (value: string) => {
     if (submitting) return;

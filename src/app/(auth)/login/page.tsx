@@ -13,6 +13,7 @@ import {
   CampusVoiceTextField,
   CampusVoiceTextLink,
 } from '@/components';
+import { LOGIN_MESSAGE_STORAGE_KEY, useAuthOptions, useLoginMessage } from '@/lib/authOptions';
 import { apiAlert, applyApiFieldErrors, type FormAlertState } from '@/lib/formErrors';
 import { homeHrefForRole } from '@/lib/routes';
 import { ApiError, authService } from '@/services';
@@ -21,6 +22,9 @@ import type { LoginInput } from '@/types';
 export default function LoginPage() {
   const router = useRouter();
   const [formError, setFormError] = useState<FormAlertState | null>(null);
+  const loginMessage = useLoginMessage();
+  const authOptions = useAuthOptions();
+  const formAlert: FormAlertState | null = formError ?? (loginMessage ? { message: loginMessage, severity: 'info' } : null);
   const {
     register,
     handleSubmit,
@@ -30,6 +34,7 @@ export default function LoginPage() {
 
   const onSubmit = async (values: LoginInput) => {
     setFormError(null);
+    sessionStorage.removeItem(LOGIN_MESSAGE_STORAGE_KEY);
     try {
       sessionStorage.setItem('user_email', values.email.trim().toLowerCase());
       const user = await authService.login(values);
@@ -50,7 +55,7 @@ export default function LoginPage() {
   return (
     <CampusVoiceAuthLayout title="Login">
       <Stack component="form" spacing={2.5} noValidate onSubmit={handleSubmit(onSubmit)}>
-        <CampusVoiceFormAlert message={formError?.message} severity={formError?.severity} />
+        <CampusVoiceFormAlert message={formAlert?.message} severity={formAlert?.severity} />
 
         <CampusVoiceTextField
           label="Email"
@@ -66,9 +71,11 @@ export default function LoginPage() {
           <Typography variant="body2">
             Não tens conta? <CampusVoiceTextLink href="/registar">Regista-te aqui</CampusVoiceTextLink>
           </Typography>
-          <CampusVoiceTextLink variant="body2" href="/recuperar-password">
-            Esqueceste-te da password?
-          </CampusVoiceTextLink>
+          {authOptions?.canRecoverPassword && (
+            <CampusVoiceTextLink variant="body2" href="/recuperar-password">
+              Esqueceste-te da password?
+            </CampusVoiceTextLink>
+          )}
         </Stack>
 
         <CampusVoicePrimaryBtn type="submit" fullWidth loading={isSubmitting}>

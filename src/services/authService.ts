@@ -1,4 +1,4 @@
-import type { CurrentUser, LoginInput, LoginResponse, PasswordResetInput, PasswordResetResponse, RegisterInput, UserRole, VerifyPasswordResetInput } from '@/types';
+import type { AuthOptions, CurrentUser, LoginInput, LoginResponse, PasswordResetInput, PasswordResetResponse, RegisterInput, RegisterResponse, UserRole, VerifyPasswordResetInput } from '@/types';
 import { api } from './apiClient';
 import { session } from './session';
 
@@ -18,7 +18,9 @@ export const authService = {
     }
   },
 
-  register: (input: RegisterInput) => api.post<void>('/auth/register', input),
+  /** Confirmação de email e recuperação de password disponíveis neste servidor. */
+  getOptions: () => api.get<AuthOptions>('/auth/options'),
+  register: (input: RegisterInput) => api.post<RegisterResponse>('/auth/register', input),
   confirmEmail: (code: string) => api.post<void>('/auth/confirm-email', { code }),
   resendCode: (email: string) => api.post<void>('/auth/resend-code', { email }),
   requestPasswordReset: (email: string) => api.post<PasswordResetResponse>('/auth/forgot-password', { email }),

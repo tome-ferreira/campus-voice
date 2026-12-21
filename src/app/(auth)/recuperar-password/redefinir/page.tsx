@@ -11,6 +11,7 @@ import {
   CampusVoicePrimaryBtn,
   CampusVoiceTextLink,
 } from '@/components';
+import { useRequireAuthOption } from '@/lib/authOptions';
 import { apiAlert, applyApiFieldErrors, type FormAlertState } from '@/lib/formErrors';
 import {
   PASSWORD_RESET_STORAGE_KEYS,
@@ -36,6 +37,7 @@ function ResetPasswordForm() {
   const [formAlert, setFormAlert] = useState<FormAlertState | null>(null);
   const [requiresCodeVerification, setRequiresCodeVerification] = useState(false);
   const [complete, setComplete] = useState(false);
+  useRequireAuthOption('canRecoverPassword');
   const {
     register,
     handleSubmit,
